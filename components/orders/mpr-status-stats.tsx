@@ -1,6 +1,5 @@
 "use client";
 
-import type React from "react";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Bar, CartesianGrid, ComposedChart, Legend, XAxis, YAxis } from "recharts";
@@ -8,7 +7,6 @@ import { BarChart3, CheckCircle2, Clock, Layers, XCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/ui/chart";
 import type { ChartConfig } from "@/ui/chart";
-import { SearchableSelect } from "@/ui/select";
 import { cn } from "@/lib/utils";
 import { useMprStatistics } from "@/api/hooks/use-statistics";
 import { STAT_MONTHS } from "@/api/types/statistics";
@@ -17,34 +15,25 @@ import type {
   MprOrgStatistics,
 } from "@/api/types/statistics";
 import type { ConfirmStatus } from "@/api/types/orders";
-import { FilterBar, FilterField } from "@/ui/filter-bar";
 import { StatCard, type StatTone } from "@/ui/stat-card";
 import { DisclosureTrigger } from "@/ui/disclosure-trigger";
 import { LoadingState, ErrorState } from "@/ui/empty-state";
 import { formatNumber } from "@/lib/format";
 
-interface SelectOption {
-  value: string;
-  label: string;
-}
-
+/** The panel has no filters of its own; it follows the page's filters. */
 interface MprStatusStatsProps {
   title: string;
-  locomotiveOptions?: SelectOption[];
   /** Currently applied list filter (confirm_status query value or ""). */
   activeStatus: string;
   /** Called with a status, or "" to clear the filter. */
   onStatusSelect: (status: string) => void;
-  /**
-   * Renders the page's filter card around the panel's filters, so the
-   * statistics view keeps the same header and filter card as the list.
-   * Without it the panel sits on the list page and keeps its filters in
-   * its own heading.
-   */
-  header?: (filters: React.ReactNode) => React.ReactNode;
+  /** The page's journal type filter (mpr | invalid | defect, or "" for all). */
+  journalType?: string;
+  /** The page's locomotive filter, as a locomotive id. */
+  locomotiveId?: number;
+  /** The page's organization filter, as an organization id ("" for all). */
+  organizationId?: string;
 }
-
-const ALL = "all";
 
 /** Each status: tile tone, share-bar colour and chart colour, all tokens. */
 const STATUS_META: Record<
@@ -85,17 +74,26 @@ const emptyTotals = (): StatusTotals => ({
   months: new Array(STAT_MONTHS.length).fill(0),
 });
 
-function summarize(orgs: MprOrgStatistics[]): StatusTotals {
+type JournalType = "mpr" | "invalid" | "defect";
+const JOURNAL_TYPES: JournalType[] = ["mpr", "invalid", "defect"];
+
+const isJournalType = (value?: string): value is JournalType =>
+  JOURNAL_TYPES.includes(value as JournalType);
+
+/** Sums the orgs; with a journal type only that type's counts are kept. */
+function summarize(orgs: MprOrgStatistics[], journalType?: JournalType): StatusTotals {
   const acc = emptyTotals();
+  const keep = (type: JournalType, n: unknown) =>
+    !journalType || journalType === type ? Number(n ?? 0) : 0;
   for (const o of orgs) {
-    acc.mpr += Number(o.total_mpr ?? 0);
-    acc.invalid += Number(o.total_invalid ?? 0);
-    acc.defect += Number(o.total_defect ?? 0);
+    acc.mpr += keep("mpr", o.total_mpr);
+    acc.invalid += keep("invalid", o.total_invalid);
+    acc.defect += keep("defect", o.total_defect);
     acc.damage += Number(o.total_damage_amount ?? 0);
     STAT_MONTHS.forEach((m, i) => {
       const c = o.months?.[m];
       acc.months[i] +=
-        Number(c?.mpr ?? 0) + Number(c?.invalid ?? 0) + Number(c?.defect ?? 0);
+        keep("mpr", c?.mpr) + keep("invalid", c?.invalid) + keep("defect", c?.defect);
     });
   }
   acc.total = acc.mpr + acc.invalid + acc.defect;
@@ -104,23 +102,26 @@ function summarize(orgs: MprOrgStatistics[]): StatusTotals {
 
 export function MprStatusStats({
   title,
-  locomotiveOptions,
   activeStatus,
   onStatusSelect,
-  header,
+  journalType: journalTypeFilter,
+  locomotiveId,
+  organizationId,
 }: MprStatusStatsProps) {
   const t = useTranslations("OrdersPage");
   const tc = useTranslations("JournalStatistics");
 
-  const [locomotive, setLocomotive] = useState(ALL);
-  const [org, setOrg] = useState(ALL);
   const [chartOpen, setChartOpen] = useState(true);
+
+  const journalType = isJournalType(journalTypeFilter) ? journalTypeFilter : undefined;
 
   const base = useMemo<JournalStatisticsParams>(
     () => ({
-      locomotive: locomotive !== ALL ? Number(locomotive) : undefined,
+      locomotive: locomotiveId,
+      // Lets the backend narrow the damage sum too; counts are narrowed below
+      type_of_journal: journalType,
     }),
-    [locomotive],
+    [locomotiveId, journalType],
   );
 
   const pending = useMprStatistics({ ...base, confirm_status: "pending" });
@@ -131,31 +132,20 @@ export function MprStatusStats({
   const isLoading = STATUSES.some((s) => queries[s].isLoading);
   const hasError = STATUSES.some((s) => queries[s].error);
 
-  const orgOptions = useMemo<SelectOption[]>(() => {
-    const seen = new Map<number, string>();
-    for (const s of STATUSES) {
-      for (const o of queries[s].data ?? []) {
-        seen.set(o.organization_id, o.organization_name);
-      }
-    }
-    return [
-      { value: ALL, label: tc("all_organizations") },
-      ...[...seen].map(([id, name]) => ({ value: String(id), label: name })),
-    ];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending.data, confirmed.data, rejected.data, tc]);
-
   const totals = useMemo(() => {
     const pick = (orgs?: MprOrgStatistics[]) =>
       summarize(
-        (orgs ?? []).filter((o) => org === ALL || String(o.organization_id) === org),
+        (orgs ?? []).filter(
+          (o) => !organizationId || String(o.organization_id) === organizationId,
+        ),
+        journalType,
       );
     return {
       pending: pick(pending.data),
       confirmed: pick(confirmed.data),
       rejected: pick(rejected.data),
     } satisfies Record<ConfirmStatus, StatusTotals>;
-  }, [pending.data, confirmed.data, rejected.data, org]);
+  }, [pending.data, confirmed.data, rejected.data, organizationId, journalType]);
 
   const grand = useMemo(() => {
     const g = emptyTotals();
@@ -204,42 +194,13 @@ export function MprStatusStats({
     damage: t("statistics.damage_amount"),
   };
 
-  const filters = (
-    <FilterBar>
-      {locomotiveOptions && (
-        <FilterField label={tc("locomotive")}>
-          <SearchableSelect
-            value={locomotive}
-            onValueChange={setLocomotive}
-            options={[{ value: ALL, label: tc("all") }, ...locomotiveOptions]}
-            searchable
-            size="md"
-          />
-        </FilterField>
-      )}
-      <FilterField label={tc("organization")}>
-        <SearchableSelect
-          value={org}
-          onValueChange={setOrg}
-          options={orgOptions}
-          searchable={orgOptions.length > 8}
-          size="md"
-        />
-      </FilterField>
-    </FilterBar>
-  );
-
   return (
     <>
-      {header?.(filters)}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
-            <BarChart3 className="size-5 text-primary" />
-            {title}
-          </h2>
-          {!header && filters}
-        </div>
+        <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+          <BarChart3 className="size-5 text-primary" />
+          {title}
+        </h2>
         {isLoading ? (
           <LoadingState shape="cards" />
         ) : hasError ? (
@@ -255,6 +216,7 @@ export function MprStatusStats({
                 selected={activeStatus === ""}
                 totals={grand}
                 labels={labels}
+                showBreakdown={!journalType}
                 onClick={() => onStatusSelect("")}
               />
               {STATUSES.map((s) => (
@@ -268,6 +230,7 @@ export function MprStatusStats({
                   totals={totals[s]}
                   share={grand.total ? totals[s].total / grand.total : 0}
                   labels={labels}
+                  showBreakdown={!journalType}
                   onClick={() => onStatusSelect(activeStatus === s ? "" : s)}
                 />
               ))}
@@ -329,6 +292,7 @@ function StatusTile({
   totals,
   share,
   labels,
+  showBreakdown,
   onClick,
 }: {
   label: string;
@@ -341,6 +305,8 @@ function StatusTile({
   /** 0..1 share of all records; omitted on the "all statuses" tile. */
   share?: number;
   labels: { mpr: string; invalid: string; defect: string; damage: string };
+  /** The per-type counts and damage; hidden when one journal type is picked. */
+  showBreakdown: boolean;
   onClick: () => void;
 }) {
   return (
@@ -371,31 +337,35 @@ function StatusTile({
               />
             </span>
           )}
-          <span className="grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
-            {(
-              [
-                [labels.mpr, totals.mpr],
-                [labels.invalid, totals.invalid],
-                [labels.defect, totals.defect],
-              ] as const
-            ).map(([l, v]) => (
-              <span key={l} className="flex flex-col">
-                <span className="text-sm font-semibold tabular-nums text-foreground">
-                  {formatCount(v)}
-                </span>
-                <span className="text-2xs text-muted-foreground">{l}</span>
+          {showBreakdown && (
+            <>
+              <span className="grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
+                {(
+                  [
+                    [labels.mpr, totals.mpr],
+                    [labels.invalid, totals.invalid],
+                    [labels.defect, totals.defect],
+                  ] as const
+                ).map(([l, v]) => (
+                  <span key={l} className="flex flex-col">
+                    <span className="text-sm font-semibold tabular-nums text-foreground">
+                      {formatCount(v)}
+                    </span>
+                    <span className="text-2xs text-muted-foreground">{l}</span>
+                  </span>
+                ))}
               </span>
-            ))}
-          </span>
-          <span className="flex items-center justify-between rounded-md bg-surface-muted px-2.5 py-1.5 text-xs">
-            <span className="text-muted-foreground">{labels.damage}</span>
-            <span
-              className="font-semibold tabular-nums text-foreground"
-              title={formatNumber(totals.damage)}
-            >
-              {formatMoney(totals.damage)}
-            </span>
-          </span>
+              <span className="flex items-center justify-between rounded-md bg-surface-muted px-2.5 py-1.5 text-xs">
+                <span className="text-muted-foreground">{labels.damage}</span>
+                <span
+                  className="font-semibold tabular-nums text-foreground"
+                  title={formatNumber(totals.damage)}
+                >
+                  {formatMoney(totals.damage)}
+                </span>
+              </span>
+            </>
+          )}
         </span>
       }
     />

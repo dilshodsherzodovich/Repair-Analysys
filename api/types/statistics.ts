@@ -23,6 +23,7 @@ export interface JournalStatisticsParams {
   locomotive_id?: number;
   inspection_type?: number; // revision only
   confirm_status?: string; // MPR only: one or comma-separated pending|confirmed|rejected
+  type_of_journal?: string; // MPR only: mpr | invalid | defect
 }
 
 // --- MPR ---

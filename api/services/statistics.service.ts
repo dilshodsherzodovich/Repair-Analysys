@@ -18,6 +18,7 @@ export const statisticsService = {
           locomotive: params?.locomotive,
           locomotive_id: params?.locomotive_id,
           confirm_status: params?.confirm_status,
+          type_of_journal: params?.type_of_journal,
         },
       }
     );

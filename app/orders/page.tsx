@@ -139,17 +139,15 @@ export default function OrdersPage() {
     return options;
   }, [locomotivesData, t]);
 
-  const statLocomotiveOptions = useMemo(
+  // The locomotive filter holds the name; the statistics endpoint wants the id
+  const statLocomotiveId = useMemo(
     () =>
-      (locomotivesData?.results ?? []).map(
-        (loc: { id: number; name?: string; model_name?: string }) => ({
-          value: String(loc.id),
-          label: `${loc.name ?? loc.model_name ?? loc.id}${
-            loc.model_name ? ` (${loc.model_name})` : ""
-          }`,
-        }),
-      ),
-    [locomotivesData],
+      locomotive
+        ? (locomotivesData?.results ?? []).find(
+            (loc: { id: number; name?: string }) => loc.name === locomotive,
+          )?.id
+        : undefined,
+    [locomotivesData, locomotive],
   );
 
   const organizationOptions = useMemo(() => {
@@ -498,8 +496,10 @@ export default function OrdersPage() {
       {/* Picking a status filters the list below */}
       <MprStatusStats
         title={t("statistics.title")}
-        locomotiveOptions={statLocomotiveOptions}
+        locomotiveId={statLocomotiveId}
+        organizationId={canChooseOrganization ? organization || "" : ""}
         activeStatus={confirm_status || ""}
+        journalType={type_of_journal || ""}
         onStatusSelect={(status) => updateQuery({ confirm_status: status || null })}
       />
 
