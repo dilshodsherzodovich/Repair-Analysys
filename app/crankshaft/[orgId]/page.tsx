@@ -613,6 +613,7 @@ function CrankshaftPageContent({
 
       <CrankshaftServiceCards
         locomotives={groups}
+        valueFields={valueFields}
         activeService={activeService}
         onSelect={handleServiceSelect}
         isLoading={isPending}

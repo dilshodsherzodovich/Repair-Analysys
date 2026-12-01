@@ -21,13 +21,21 @@ export const MISSING_VALUE = "none";
 export const isMissingValue = (value: unknown) =>
   typeof value === "string" && value.trim().toLowerCase() === MISSING_VALUE;
 
-/** The group of one koren / shatun value; null when the cell is empty or missing. */
-export const crankshaftGroupKey = (value: unknown): string | null => {
+/**
+ * One koren / shatun cell as a number; null when it is empty, missing or old
+ * free text that doesn't parse, so such cells are left out of every stat.
+ */
+export const crankshaftValue = (value: unknown): number | null => {
   if (value === null || value === undefined || value === "") return null;
   if (isMissingValue(value)) return null;
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 0) return null;
-  return String(Math.min(LAST_GROUP, Math.floor(n)));
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
+
+/** The group of one koren / shatun value; null when the cell is empty or missing. */
+export const crankshaftGroupKey = (value: unknown): string | null => {
+  const n = crankshaftValue(value);
+  return n === null ? null : String(Math.min(LAST_GROUP, Math.floor(n)));
 };
 
 export const isKorenField = (field: string) => field.includes("koren");

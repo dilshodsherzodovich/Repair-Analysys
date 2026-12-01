@@ -1351,6 +1351,7 @@
     "just_saved": "Сохранено",
     "error_save": "Ошибка при сохранении",
     "total_crankshafts": "Общее количество коленвалов",
+    "average_value": "Среднее значение",
     "mainline": "Магистраль",
     "switcher": "Манёвр",
     "locomotives_count": "{count, plural, one {# локомотив} few {# локомотива} other {# локомотивов}}",
