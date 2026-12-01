@@ -25,6 +25,7 @@ export function StatCard({
   label,
   hint,
   value,
+  total,
   caption,
   icon: Icon,
   tone = "neutral",
@@ -39,6 +40,8 @@ export function StatCard({
   hint?: React.ReactNode;
   /** The number. */
   value: React.ReactNode;
+  /** Secondary "/ total" after the number, e.g. filled out of all. */
+  total?: React.ReactNode;
   /** Line under the number, e.g. "2 ta lokomotiv" or a share. */
   caption?: React.ReactNode;
   icon?: React.ElementType;
@@ -80,6 +83,9 @@ export function StatCard({
       </span>
       <span className={cn("text-2xl font-bold leading-tight tabular-nums", tone === "neutral" ? "text-foreground" : t.value)}>
         {value}
+        {total !== undefined && (
+          <span className="ml-1 text-base font-medium text-muted-foreground">/ {total}</span>
+        )}
       </span>
       {caption && <span className="text-xs text-muted-foreground">{caption}</span>}
     </Comp>
