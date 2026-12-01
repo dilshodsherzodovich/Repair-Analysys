@@ -1312,6 +1312,7 @@
     "group_locomotives_count": "Локомотивов: {count}",
     "group_out_of_range": "Прочие",
     "total_kp": "Общее количество КП",
+    "average_size": "Средний размер бандажа",
     "bandaged": "Бандажные",
     "cast": "Литые",
     "columns": {
