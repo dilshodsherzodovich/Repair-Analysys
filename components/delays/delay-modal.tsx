@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/ui/button";
 import { FormField } from "@/ui/form-field";
 import { DatePicker } from "@/ui/date-picker";
-import { useGetLocomotives } from "@/api/hooks/use-locomotives";
+import { useSrivLocomotiveOptions } from "@/api/hooks/use-sriv-locomotives";
 import {
   DelayEntry,
   DelayType,
@@ -178,16 +178,13 @@ export function DelayModal({
   const { data: organizationsData, isLoading: isLoadingOrganizations } =
     useOrganizations();
 
-  const { data: locomotivesData, isPending: isLoadingLocomotives } =
-    useGetLocomotives(isOpen);
+  const { options: srivLocomotives, isLoading: isLoadingLocomotives } =
+    useSrivLocomotiveOptions(t("inactive"), isOpen);
 
   // Locomotive options; keep the current selection visible even if the loaded
   // page doesn't include it (edit of an older delay).
   const locomotiveOptions = useMemo(() => {
-    const opts = (locomotivesData?.results ?? []).map((loc) => ({
-      value: String(loc.id),
-      label: loc.model_name ? `${loc.name} — ${loc.model_name}` : loc.name,
-    }));
+    const opts = [...srivLocomotives];
     if (
       locomotivValue &&
       !opts.some((o) => o.value === locomotivValue) &&
@@ -200,7 +197,7 @@ export function DelayModal({
       });
     }
     return opts;
-  }, [locomotivesData, locomotivValue, entry]);
+  }, [srivLocomotives, locomotivValue, entry]);
 
   useEffect(() => {
     if (!isOpen) return;

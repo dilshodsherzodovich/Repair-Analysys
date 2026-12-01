@@ -39,7 +39,7 @@ import { useSnackbar } from "@/providers/snackbar-provider";
 import { canAccessSection, hasPermission, type Permission } from "@/lib/permissions";
 import UnauthorizedPage from "../unauthorized/page";
 import { useOrganizations } from "@/api/hooks/use-organizations";
-import { useGetLocomotives } from "@/api/hooks/use-locomotives";
+import { useSrivLocomotiveOptions } from "@/api/hooks/use-sriv-locomotives";
 import {
   FileUp,
   FilePen,
@@ -139,8 +139,8 @@ export default function DelaysPage() {
   const { data: organizationsData, isLoading: isLoadingOrganizations } =
     useOrganizations();
 
-  const { data: locomotivesData, isPending: isLoadingLocomotives } =
-    useGetLocomotives();
+  const { options: srivLocomotives, isLoading: isLoadingLocomotives } =
+    useSrivLocomotiveOptions(t("inactive"));
 
   const currentPage = page ? parseInt(page) : 1;
   const itemsPerPage = pageSize ? parseInt(pageSize) : 10;
@@ -701,18 +701,10 @@ export default function DelaysPage() {
     return options;
   }, [organizationsData, t]);
 
-  const locomotiveOptions = useMemo(() => {
-    const options = [
-      { value: "", label: t("filters.locomotiv_placeholder") },
-    ];
-    locomotivesData?.results?.forEach((loc) =>
-      options.push({
-        value: String(loc.id),
-        label: loc.model_name ? `${loc.name} — ${loc.model_name}` : loc.name,
-      })
-    );
-    return options;
-  }, [locomotivesData, t]);
+  const locomotiveOptions = [
+    { value: "", label: t("filters.locomotiv_placeholder") },
+    ...srivLocomotives,
+  ];
 
   const stageOptions = useMemo(
     () => [

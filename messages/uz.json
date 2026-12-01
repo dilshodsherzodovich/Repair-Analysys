@@ -148,6 +148,7 @@
     "title": "Elektron ta'mir tahlili tizimi"
   },
   "DelaysPage": {
+    "inactive": "nofaol",
     "title": "Kechikishlar",
     "description": "Poyezd kechikishlarini ko‘rish va boshqarish",
     "export_button": "Excelga eksport",
@@ -721,6 +722,7 @@
     "quick_thismonth": "Bu oy (1-{day})"
   },
   "DelayModal": {
+    "inactive": "nofaol",
     "title_create": "Kechikish qo'shish",
     "title_edit": "Kechikishni tahrirlash",
     "title_moderate": "Kechikishni boshqarish",

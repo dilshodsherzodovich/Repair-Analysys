@@ -148,6 +148,7 @@
     "title": "Система электронного анализа ремонта"
   },
   "DelaysPage": {
+    "inactive": "неактивный",
     "title": "Задержки",
     "description": "Просмотр и управление задержками поездов",
     "export_button": "Экспорт в Excel",
@@ -721,6 +722,7 @@
     "quick_thismonth": "Этот месяц (1-{day})"
   },
   "DelayModal": {
+    "inactive": "неактивный",
     "title_create": "Добавить задержку",
     "title_edit": "Редактировать задержку",
     "title_moderate": "Управление задержкой",
