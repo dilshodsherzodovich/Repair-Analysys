@@ -61,7 +61,7 @@ export function Header({
         <LanguageSwitcher />
       </div>
       <div className="flex items-center space-x-4">
-        <AccountPopover user={user!} onLogout={authService.logout} />
+        <AccountPopover user={user!} onLogout={() => authService.logout({ revoke: true })} />
       </div>
     </header>
   );

@@ -33,7 +33,7 @@ export default function UnauthorizedPage() {
               </Button>
             </Link>
             <Button
-              onClick={() => authService.logout()}
+              onClick={() => authService.logout({ revoke: true })}
               variant="outline"
               className="w-full"
             >

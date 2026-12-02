@@ -86,7 +86,7 @@ function AuthCallbackInner() {
           </h2>
           <p className="text-gray-500 mb-6">{unauthorized}</p>
           <button
-            onClick={() => authService.logout()}
+            onClick={() => authService.logout({ revoke: true })}
             className="w-full h-11 bg-gradient-to-r from-[#2354bf] to-[#4978ce] text-white font-semibold rounded-lg hover:opacity-90 transition-opacity"
           >
             Boshqa hisob bilan kirish

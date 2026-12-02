@@ -117,10 +117,7 @@ export function useLogout() {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: () => {
-      authService.logout();
-      return Promise.resolve();
-    },
+    mutationFn: () => authService.logout({ revoke: true }),
     onSuccess: () => {
       // Clear all queries
       queryClient.clear();

@@ -13,6 +13,15 @@ const ORG_TO_EMM_ID: Record<number, number> = {
   8: 5,
 };
 
+// Build an absolute URL on the API base the same way the axios instance does
+// (baseURL + "/account/auth/..."), tolerating a trailing slash in the env var.
+const apiUrl = (path: string): string =>
+  `${config.api.baseUrl.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+
+// One exchange per hand-off code: the code is single-use, so React StrictMode's
+// double effect (or any re-render) must reuse the in-flight request.
+const handoffExchanges = new Map<string, Promise<LoginResponse>>();
+
 export const authService = {
   login: async (credentials: LoginCredentials): Promise<LoginResponse> => {
     try {
@@ -31,6 +40,57 @@ export const authService = {
     return response.data;
   },
 
+  /**
+   * Exchange the one-time `auth_code` the portal hands over for a session.
+   * Sent without an Authorization header (plain fetch, not the axios instance
+   * which would attach any stale stored token). Rejects on non-2xx.
+   */
+  exchangeHandoffCode: (code: string): Promise<LoginResponse> => {
+    let pending = handoffExchanges.get(code);
+    if (!pending) {
+      pending = fetch(apiUrl("/account/auth/handoff/exchange/"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      }).then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`Auth code exchange failed (${response.status})`);
+        }
+        return (await response.json()) as LoginResponse;
+      });
+      handoffExchanges.set(code, pending);
+    }
+    return pending;
+  },
+
+  /**
+   * Revoke the current session on the server. Never rejects: a failed or slow
+   * request must not block the local logout (capped at a few seconds).
+   * `keepalive` lets it complete even if the page navigates away.
+   */
+  revokeSession: async (): Promise<void> => {
+    const access = localStorage.getItem("auth_token");
+    const refresh = localStorage.getItem("refresh_token");
+    if (!access) return;
+    try {
+      const request = fetch(apiUrl("/account/auth/logout/"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${access}`,
+        },
+        body: JSON.stringify({ refresh: refresh || "" }),
+        keepalive: true,
+      });
+      await Promise.race([
+        request,
+        new Promise((resolve) => setTimeout(resolve, 3000)),
+      ]);
+    } catch (error) {
+      console.error("Logout request failed:", error);
+    }
+  },
+
   clearStorage: (): void => {
     localStorage.removeItem("auth_token");
     localStorage.removeItem("refresh_token");
@@ -38,7 +98,17 @@ export const authService = {
     localStorage.removeItem("auth_expiry");
   },
 
-  logout: (): void => {
+  /**
+   * Log out locally and send the user back to the portal.
+   * Pass `{ revoke: true }` for a user-initiated logout so the server-side
+   * session is revoked too; omit it when the session is already invalid
+   * (expired token, 401), since there is nothing left to revoke.
+   */
+  logout: async (options?: { revoke?: boolean }): Promise<void> => {
+    // revokeSession reads the tokens, so it must run BEFORE clearing storage.
+    if (options?.revoke) {
+      await authService.revokeSession();
+    }
     authService.clearStorage();
     if (typeof window !== "undefined") {
       window.location.href = `${getSmartDepoUrl()}/?redirect_uri=${encodeURIComponent(

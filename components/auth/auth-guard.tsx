@@ -1,9 +1,9 @@
 "use client";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { authService } from "@/api/services/auth.service";
-import { useFilterParams } from "@/lib/hooks/useFilterParams";
-import type { UserData } from "@/api/types/auth";
+import { storeAuth } from "@/api/hooks/use-auth";
+import type { LoginResponse, UserData } from "@/api/types/auth";
 import { isEchAccount } from "@/lib/permissions";
 
 interface AuthGuardProps {
@@ -14,6 +14,28 @@ interface AuthGuardProps {
 const DEFAULT_PUBLIC_ROUTES = ["/login", "/auth/callback"];
 const ECH_DEFAULT_ROUTE = "/defective-works";
 const PUBLIC_DEFECT_CREATE_ROUTE = "/defective-works/create";
+
+// Map organization_id to EMM depo_id (stored on the user as `emm_depo_id`,
+// read by the TU-137 pages).
+const ORG_TO_DEPO_ID: Record<number, number> = {
+  1: 1,
+  2: 2,
+  3: 7,
+  4: 6,
+  5: 3,
+  6: 4,
+  7: 8,
+  8: 5,
+};
+
+// Codes already acted on (stored + navigated). Module-level so StrictMode's
+// double effect and later re-renders never handle the same code twice.
+const handledAuthCodes = new Set<string>();
+
+// Only accept same-origin absolute paths for the portal's `page` param.
+function isSafeInternalPath(path: string): boolean {
+  return /^\/(?![\/\\])/.test(path);
+}
 
 function isEchAllowedRoute(pathname: string): boolean {
   return (
@@ -56,9 +78,11 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
-  const { getAllQueryValues } = useFilterParams();
+  const searchParams = useSearchParams();
 
-  const { token, user, expires, refresh_token, page } = getAllQueryValues();
+  // One-time SSO hand-off code from the portal (?auth_code=...). While it is in
+  // the URL we are mid-exchange: no other guard redirects may run.
+  const authCode = searchParams.get("auth_code") || "";
 
   const safePublicRoutes = useMemo(
     () => publicRoutes || DEFAULT_PUBLIC_ROUTES,
@@ -72,49 +96,55 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
   }, []);
 
   useEffect(() => {
-    if (!isClient) return;
+    if (!isClient || !authCode) return;
 
-    const hasAuthParams = Boolean(token && user);
+    // SSO hand-off: exchange the one-time code for tokens + user, store them
+    // exactly like the username/password login, then route by role.
+    authService
+      .exchangeHandoffCode(authCode)
+      .then((data) => {
+        if (handledAuthCodes.has(authCode)) return;
+        handledAuthCodes.add(authCode);
 
-    if (hasAuthParams) {
-      try {
-        const parsedUser = JSON.parse(decodeURIComponent(user));
-        const expiryDate = expires || undefined;
+        const orgId = data.branch?.organization?.id;
+        const authData = {
+          ...data,
+          ...(orgId && ORG_TO_DEPO_ID[orgId]
+            ? { emm_depo_id: ORG_TO_DEPO_ID[orgId] }
+            : {}),
+        } as LoginResponse;
+        storeAuth(authData);
 
-        // Map organization_id to depo_id
-        const ORG_TO_DEPO_ID: Record<number, number> = {
-          1: 1,
-          2: 2,
-          3: 7,
-          4: 6,
-          5: 3,
-          6: 4,
-          7: 8,
-          8: 5,
-        };
-        const orgId =
-          parsedUser.organization_id || parsedUser.branch?.organization?.id;
-        if (orgId && ORG_TO_DEPO_ID[orgId]) {
-          parsedUser.emm_depo_id = ORG_TO_DEPO_ID[orgId];
-        }
+        const params = new URLSearchParams(window.location.search);
+        params.delete("auth_code");
+        const page = params.get("page") || "";
+        const usePage = !isEchAccount(authData) && isSafeInternalPath(page);
+        if (usePage) params.delete("page");
 
-        authService.storeAuth(
-          token,
-          refresh_token || "",
-          parsedUser,
-          expiryDate,
+        const target = isEchAccount(authData)
+          ? ECH_DEFAULT_ROUTE
+          : usePage
+            ? page
+            : getDefaultRouteForRole(authData);
+        // Keep any other params, minus auth_code (and `page` once consumed).
+        const query = params.toString();
+        router.replace(
+          query ? `${target}${target.includes("?") ? "&" : "?"}${query}` : target,
         );
+      })
+      .catch((error) => {
+        if (handledAuthCodes.has(authCode)) return;
+        handledAuthCodes.add(authCode);
 
-        const defaultRoute =
-          isEchAccount(parsedUser)
-            ? ECH_DEFAULT_ROUTE
-            : page || getDefaultRouteForRole(parsedUser);
-        router.replace(defaultRoute);
-        return;
-      } catch (error) {
-        console.error("Failed to store auth params from URL", error);
-      }
-    }
+        // Expired / used / invalid code: treat as not logged in.
+        console.error("Failed to exchange auth code", error);
+        authService.clearStorage();
+        router.replace("/login");
+      });
+  }, [authCode, isClient, router]);
+
+  useEffect(() => {
+    if (!isClient || authCode) return;
 
     const isAuthenticated = authService.isAuthenticated();
 
@@ -158,19 +188,9 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
         return;
       }
     }
-  }, [
-    expires,
-    isClient,
-    isLoginPage,
-    isPublicRoute,
-    pathname,
-    refresh_token,
-    router,
-    token,
-    user,
-  ]);
+  }, [authCode, isClient, isLoginPage, isPublicRoute, pathname, router]);
 
-  if (!isClient) {
+  if (!isClient || authCode) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
