@@ -2,15 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { authService } from "@/api/services/auth.service";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 /**
  * Role gate for the ported report pages, mirroring dejurniy's `withRole`.
  *
- * Adapted in one place: the current user comes from `authService` (this
- * project reads it from localStorage) rather than a `useCurrentUser` query.
- * The redirect targets for roles this project does not issue are dropped —
- * anything unauthorised lands on `/`.
+ * The current user comes from the server (`useCurrentUser` -> /me), never
+ * from storage. The redirect targets for roles this project does not issue
+ * are dropped — anything unauthorised lands on `/`.
  */
 export function withRole<P extends object>(
   WrappedComponent: React.ComponentType<P>,
@@ -18,10 +17,10 @@ export function withRole<P extends object>(
 ) {
   return function RoleProtected(props: React.PropsWithChildren<P>) {
     const router = useRouter();
+    const user = useCurrentUser();
     const [authorized, setAuthorized] = useState(false);
 
     useEffect(() => {
-      const user = authService.getUser();
       if (!user) return;
       const role = user.role as string;
 
@@ -30,7 +29,7 @@ export function withRole<P extends object>(
       } else {
         router.replace("/");
       }
-    }, [router]);
+    }, [router, user]);
 
     return authorized ? <WrappedComponent {...(props as P)} /> : null;
   };

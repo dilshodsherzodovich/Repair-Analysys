@@ -21,6 +21,7 @@ import UnauthorizedPage from "../unauthorized/page";
 import { canAccessSection } from "@/lib/permissions";
 import { FiltersQuery } from "@/ui/filters";
 import { UserData } from "@/api/types/auth";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 type TabValue = "in_progress" | "archive" | "cancelled";
 
@@ -62,10 +63,7 @@ function getIntervalDisplay(inspection: Inspection): string {
 
 export default function InspectionsPage() {
 
-  const currentUser: UserData | null =
-    typeof window !== "undefined"
-      ? JSON.parse(localStorage.getItem("user") || "null")
-      : null;
+  const currentUser: UserData | null = useCurrentUser();
 
   if (!currentUser || !canAccessSection(currentUser, "inspections")) {
     return <UnauthorizedPage />;

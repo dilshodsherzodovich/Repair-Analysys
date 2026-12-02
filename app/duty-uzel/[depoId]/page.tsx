@@ -29,6 +29,7 @@ import {
 import { useSnackbar } from "@/providers/snackbar-provider";
 import { canAccessSection } from "@/lib/permissions";
 import UnauthorizedPage from "@/app/unauthorized/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function DutyUzelPage() {
   const t = useTranslations("DutyUzelPage");
@@ -37,10 +38,7 @@ export default function DutyUzelPage() {
   const { updateQuery } = useFilterParams();
   const { showSuccess, showError } = useSnackbar();
 
-  const currentUser =
-    typeof window !== "undefined"
-      ? JSON.parse(localStorage.getItem("user") || "null")
-      : null;
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "duty_uzel")) {
     return <UnauthorizedPage />;
   }

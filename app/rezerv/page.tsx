@@ -29,6 +29,7 @@ import {
   PaginationPrevious,
 } from "@/ui/pagination";
 import { Badge } from "@/ui/badge";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 type TabValue = "current" | "archive";
 
@@ -64,10 +65,7 @@ function getLocationDisplay(item: ReserveItem): string {
 }
 
 export default function RezervPage() {
-  const currentUser: UserData | null =
-    typeof window !== "undefined"
-      ? JSON.parse(localStorage.getItem("user") || "null")
-      : null;
+  const currentUser: UserData | null = useCurrentUser();
 
   if (!currentUser || !canAccessSection(currentUser, "inspections")) {
     return <UnauthorizedPage />;

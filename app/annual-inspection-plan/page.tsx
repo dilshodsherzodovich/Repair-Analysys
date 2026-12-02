@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { CalendarRange, Download, Loader2, Pencil, Table2 } from "lucide-react";
-import { authService } from "@/api/services/auth.service";
 import { useOrganizations } from "@/api/hooks/use-organizations";
 import { useGetInspectionTypes } from "@/api/hooks/use-inspection-types";
 import { useLocomotiveModels } from "@/api/hooks/use-locomotive-models";
@@ -22,11 +21,12 @@ import { exportAnnualPlanCompareExcel } from "@/utils/annual-plan-compare-excel-
 import { PlanReportGrid } from "./plan-report-grid";
 import { PlanEditGrid } from "./plan-edit-grid";
 import { PlanCompareGrid } from "./plan-compare-grid";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 const ALL = "0";
 
 export default function AnnualInspectionPlanPage() {
-  const user = authService.getUser();
+  const user = useCurrentUser();
   const isAdmin = user?.role === "admin";
 
   const { data: orgsRaw } = useOrganizations({ no_page: true });

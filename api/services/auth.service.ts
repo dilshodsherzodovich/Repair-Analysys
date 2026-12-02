@@ -2,6 +2,7 @@ import api, { refreshAccessToken } from "../axios";
 import { LoginCredentials, LoginResponse, UserData } from "../types/auth";
 import { config, getSmartDepoUrl } from "@/lib/config";
 
+// Map organization_id to the EMM depo_id used by the TU-137 / TU-152 APIs.
 const ORG_TO_EMM_ID: Record<number, number> = {
   1: 1,
   2: 2,
@@ -11,6 +12,12 @@ const ORG_TO_EMM_ID: Record<number, number> = {
   6: 4,
   7: 8,
   8: 5,
+};
+
+/** EMM depo id for the user's organization (from the server-provided user). */
+export const getEmmDepoId = (user: UserData | null): number | undefined => {
+  const orgId = user?.branch?.organization?.id;
+  return orgId ? ORG_TO_EMM_ID[orgId] : undefined;
 };
 
 // Build an absolute URL on the API base the same way the axios instance does
@@ -35,6 +42,21 @@ export const authService = {
       console.error("Login error:", error);
       throw error;
     }
+  },
+
+  /**
+   * The current user as the server sees it. This is the only source of the
+   * user's identity/role for UI decisions (via the `useMe` query); the user
+   * object from the login/hand-off response is never trusted or stored.
+   * Pass `accessToken` to query with a token that is not stored yet.
+   */
+  getMe: async (accessToken?: string): Promise<UserData> => {
+    const response = await api.get<UserData>("/account/auth/me/", {
+      ...(accessToken && {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }),
+    });
+    return response.data;
   },
 
   oauthCallback: async (code: string, state?: string): Promise<LoginResponse> => {
@@ -98,8 +120,10 @@ export const authService = {
   clearStorage: (): void => {
     localStorage.removeItem("auth_token");
     localStorage.removeItem("refresh_token");
-    localStorage.removeItem("user");
     localStorage.removeItem("auth_expiry");
+    // Legacy keys: the user profile is no longer persisted client-side.
+    localStorage.removeItem("user");
+    localStorage.removeItem("user_emm_depo_id");
   },
 
   /**
@@ -123,9 +147,8 @@ export const authService = {
 
   isAuthenticated: (): boolean => {
     const token = localStorage.getItem("auth_token");
-    const user = localStorage.getItem("user");
 
-    if (!token || !user) {
+    if (!token) {
       return false;
     }
 
@@ -166,29 +189,14 @@ export const authService = {
     return localStorage.getItem("refresh_token");
   },
 
-  getUser: (): UserData | null => {
-    try {
-      const userData = localStorage.getItem("user");
-      return userData ? JSON.parse(userData) : null;
-    } catch (error) {
-      console.error("Error parsing stored user:", error);
-      return null;
-    }
-  },
-
+  /** Persist the session tokens only; the user comes from `getMe`. */
   storeAuth: (
     accessToken: string,
     refreshToken: string,
-    user: UserData,
     expiryDate?: string,
   ): void => {
     localStorage.setItem("auth_token", accessToken);
     localStorage.setItem("refresh_token", refreshToken);
-    localStorage.setItem("user", JSON.stringify(user));
-    localStorage.setItem(
-      "user_emm_depo_id",
-      ORG_TO_EMM_ID[user?.branch?.organization?.id]?.toString() || "",
-    );
 
     if (expiryDate) {
       localStorage.setItem("auth_expiry", expiryDate);

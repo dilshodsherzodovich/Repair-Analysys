@@ -5,14 +5,12 @@ import { PageHeader } from "@/ui/page-header";
 import { canAccessSection } from "@/lib/permissions";
 import UnauthorizedPage from "@/app/unauthorized/page";
 import { SrivPaymentReport } from "@/components/delays/sriv-payment-report";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function SrivPaymentReportPage() {
   const t = useTranslations("SrivPaymentReportPage");
 
-  const currentUser =
-    typeof window !== "undefined"
-      ? JSON.parse(localStorage.getItem("user") || "null")
-      : null;
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "sriv-payment-report")) {
     return <UnauthorizedPage />;
   }

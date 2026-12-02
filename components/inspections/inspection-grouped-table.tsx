@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { hasPermission } from "@/lib/permissions";
 import { useUpdateInspectionSection } from "@/api/hooks/use-inspections";
 import type { UserData } from "@/api/types/auth";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export const INSPECTION_SECTION_OPTIONS = [
   { value: "A", labelKey: "A" },
@@ -112,10 +113,7 @@ export function InspectionsGroupedTable({
     null,
   );
 
-  const currentUser: UserData | null =
-    typeof window !== "undefined"
-      ? JSON.parse(localStorage.getItem("user") || "null")
-      : null;
+  const currentUser: UserData | null = useCurrentUser();
   const canEditSection = hasPermission(
     currentUser,
     "edit_inspection_location_section",

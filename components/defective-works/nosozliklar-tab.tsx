@@ -33,8 +33,8 @@ import { useRevisionStatistics } from "@/api/hooks/use-statistics";
 import { StatsPanel } from "@/components/statistics/stats-panel";
 import type { StatMetric, StatsHook } from "@/components/statistics/stats-panel";
 import { ClipboardCheck, ClipboardX } from "lucide-react";
-import { authService } from "@/api/services/auth.service";
 import { isEchAccount } from "@/lib/permissions";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export function NosozliklarTab() {
   const t = useTranslations("NosozliklarTab");
@@ -56,7 +56,7 @@ export function NosozliklarTab() {
     end_date,
   } = getAllQueryValues();
   const { showSuccess, showError } = useSnackbar();
-  const currentUser = authService.getUser();
+  const currentUser = useCurrentUser();
   const isEchUser = isEchAccount(currentUser);
   const [isExporting, setIsExporting] = useState(false);
 

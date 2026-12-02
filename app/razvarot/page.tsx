@@ -22,10 +22,10 @@ import { Badge } from "@/ui/badge";
 import { MoveRight } from "lucide-react";
 import { ManeuverJournalModal } from "@/components/razvarot/maneuver-journal-modal";
 import { useState, useCallback } from "react";
-import { authService } from "@/api/services/auth.service";
 import { useSnackbar } from "@/providers/snackbar-provider";
 import { exportManeuverJournalExcel } from "@/api/services/maneuver-journal";
 import { format } from "date-fns";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function RazvarotPage() {
   const t = useTranslations("ManeuverJournalPage");
@@ -104,20 +104,21 @@ export default function RazvarotPage() {
     [deleteMutation, showError, showSuccess, t],
   );
 
+  const currentUser = useCurrentUser();
+
   const handleExport = useCallback(async () => {
     setIsExporting(true);
     try {
       const { start_date, end_date, locomotive, organization } =
         getAllQueryValues();
-      const user = authService.getUser();
       const blob = await exportManeuverJournalExcel({
         date_after: start_date || undefined,
         date_before: end_date || undefined,
         locomotive: locomotive || undefined,
         organization:
-          user?.role === "admin"
+          currentUser?.role === "admin"
             ? organization || undefined
-            : user?.branch?.organization?.id || undefined,
+            : currentUser?.branch?.organization?.id || undefined,
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -132,17 +133,13 @@ export default function RazvarotPage() {
     } finally {
       setIsExporting(false);
     }
-  }, [getAllQueryValues, showError, t]);
+  }, [currentUser, getAllQueryValues, showError, t]);
 
-  const currentUser =
-    typeof window !== "undefined"
-      ? JSON.parse(localStorage.getItem("user") || "null")
-      : null;
   if (!currentUser || !canAccessSection(currentUser, "razvarot")) {
     return <UnauthorizedPage />;
   }
 
-  const user = authService.getUser();
+  const user = currentUser;
 
   const { q, page, pageSize, locomotive, organization, start_date, end_date } =
     getAllQueryValues();

@@ -26,7 +26,6 @@ import { canAccessSection } from "@/lib/permissions";
 import UnauthorizedPage from "../unauthorized/page";
 import { truncateFilename } from "@/utils/format-filename";
 import { exportOrdersExcel } from "@/api/services/orders.service";
-import { authService } from "@/api/services/auth.service";
 import { format } from "date-fns";
 import { FileSpreadsheet } from "lucide-react";
 import { useGetLocomotives } from "@/api/hooks/use-locomotives";
@@ -39,6 +38,7 @@ import { hasPermission, type Permission } from "@/lib/permissions";
 import { Badge } from "@/ui/badge";
 import { ConfirmationDialog } from "@/ui/confirmation-dialog";
 import { responsibleOrganizations } from "@/data";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function OrdersPage() {
   const t = useTranslations("OrdersPage");
@@ -91,10 +91,7 @@ export default function OrdersPage() {
   const { data: locomotivesData, isLoading: isLoadingLocomotives } =
     useGetLocomotives();
 
-  const currentUser =
-    typeof window !== "undefined"
-      ? JSON.parse(localStorage.getItem("user") || "null")
-      : null;
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "orders")) {
     return <UnauthorizedPage />;
   }
@@ -186,14 +183,13 @@ export default function OrdersPage() {
   const handleExport = useCallback(async () => {
     setIsExporting(true);
     try {
-      const user = authService.getUser();
       const blob = await exportOrdersExcel({
         type_of_journal: type_of_journal || undefined,
         locomotive: locomotive || undefined,
         date: date || undefined,
         organization: canChooseOrganization
           ? organization || undefined
-          : user?.branch?.organization?.id || undefined,
+          : currentUser?.branch?.organization?.id || undefined,
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -208,7 +204,7 @@ export default function OrdersPage() {
     } finally {
       setIsExporting(false);
     }
-  }, [type_of_journal, locomotive, date, organization, canChooseOrganization, showError, t]);
+  }, [type_of_journal, locomotive, date, organization, canChooseOrganization, currentUser, showError, t]);
 
   const handleEdit = (row: OrderData) => {
     setSelectedOrder(row);

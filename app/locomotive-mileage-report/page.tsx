@@ -26,6 +26,7 @@ import { BaselineModal } from "./baseline-modal";
 import { TotalMileageBaselineModal } from "./total-mileage-baseline-modal";
 import { txk13ReportService } from "@/api/services/txk13-report.service";
 import { Txk13Filters } from "./txk13-filters";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 const DEFAULT_INSPECTION_IDS = [5, 6, 8, 15];
 
@@ -164,10 +165,7 @@ export default function LocomotiveMileageReportPage() {
   const t = useTranslations("LocomotiveMileageReportPage");
   const { updateQuery, getQueryValue } = useFilterParams();
 
-  const currentUser: UserData | null =
-    typeof window !== "undefined"
-      ? JSON.parse(localStorage.getItem("user") || "null")
-      : null;
+  const currentUser: UserData | null = useCurrentUser();
 
   if (!currentUser || !canAccessSection(currentUser, "inspections")) {
     return <UnauthorizedPage />;

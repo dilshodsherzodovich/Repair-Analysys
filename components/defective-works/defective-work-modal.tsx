@@ -32,8 +32,8 @@ import {
 import { LocomotiveData } from "@/api/types/locomotive";
 import { InspectionType } from "@/api/types/inspectionTypes";
 import { useSnackbar } from "@/providers/snackbar-provider";
-import { authService } from "@/api/services/auth.service";
 import { isEchAccount } from "@/lib/permissions";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 type LocomotiveOption = {
   id: number;
@@ -329,7 +329,7 @@ export function DefectiveWorkModal({
   const [selectedGroup, setSelectedGroup] = useState("");
   const [selectedRemark, setSelectedRemark] = useState("");
   const { showError } = useSnackbar();
-  const isEchUser = isEchAccount(authService.getUser());
+  const isEchUser = isEchAccount(useCurrentUser());
 
   const { data: locomotivesData, isPending: isLoadingLocomotives } =
     useGetLocomotives(isOpen);

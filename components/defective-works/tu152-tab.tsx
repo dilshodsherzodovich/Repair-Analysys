@@ -30,9 +30,12 @@ import { ChevronLeft, ChevronRight, Edit } from "lucide-react";
 import { TU152Modal } from "@/components/defective-works/tu152-modal";
 import { useSnackbar } from "@/providers/snackbar-provider";
 import { Permission } from "@/lib/permissions";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { getEmmDepoId } from "@/api/services/auth.service";
 
 export function TU152Tab() {
   const t = useTranslations("TU152Tab");
+  const currentUser = useCurrentUser();
   const { getAllQueryValues, updateQuery, getQueryValue } = useFilterParams();
   const {
     p_create_date_from,
@@ -85,7 +88,7 @@ export function TU152Tab() {
     p_lokomotiv_id: p_lokomotiv_id || undefined,
     p_lokomotiv_seriya_id: p_lokomotiv_seriya_id || undefined,
     p_status_id: p_status_id || undefined,
-    p_depo_id: localStorage.getItem("user_emm_depo_id") || 1,
+    p_depo_id: getEmmDepoId(currentUser) || 1,
   });
 
   const { data: locomotivesData, isLoading: isLoadingLocomotives } =

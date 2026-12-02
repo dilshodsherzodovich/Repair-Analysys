@@ -1,12 +1,13 @@
 "use client";
 
-import { authService } from "@/api/services/auth.service";
+import { useMe } from "@/api/hooks/use-auth";
+import type { UserData } from "@/api/types/auth";
 
 /**
- * Current user, for components ported from dejurniy that expect a hook.
- * This project keeps the user in localStorage rather than a query, so this is
- * a thin adapter over `authService`.
+ * Current user as returned by the server (`/account/auth/me/`), or null while
+ * it is not loaded. `AuthGuard` only renders protected pages once it is, so
+ * pages can rely on it synchronously. Never read the user from storage.
  */
-export function useCurrentUser() {
-  return authService.getUser();
+export function useCurrentUser(): UserData | null {
+  return useMe().data ?? null;
 }

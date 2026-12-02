@@ -9,16 +9,16 @@ import { PageHeader } from "@/ui/page-header";
 import { Input } from "@/ui/input";
 import { EmptyState } from "@/ui/empty-state";
 import { canAccessSection } from "@/lib/permissions";
-import { authService } from "@/api/services/auth.service";
 import { useGetLocomotives } from "@/api/hooks/use-locomotives";
 import { SortedLocomotiveData } from "@/api/types/locomotive";
 
 import UnauthorizedPage from "../unauthorized/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function Tu152JournalPage() {
   const t = useTranslations("Tu152JournalPage");
 
-  const currentUser = authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "tu152-journal")) {
     return <UnauthorizedPage />;
   }

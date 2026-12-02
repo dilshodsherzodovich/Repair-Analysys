@@ -23,6 +23,7 @@ import { DatePicker } from "@/ui/date-picker";
 import { MultiSelect } from "@/ui/multi-select";
 import { cn } from "@/lib/utils";
 import { SrivPaymentDrilldownModal } from "./sriv-payment-drilldown-modal";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 type BucketKey = "paid" | "unpaid" | "undetermined";
 
@@ -95,10 +96,7 @@ export function SrivPaymentReport() {
     useOrganizations();
 
   // sriv_moderator is pinned to its own depo (the backend scopes it too).
-  const currentUser =
-    typeof window !== "undefined"
-      ? JSON.parse(localStorage.getItem("user") || "null")
-      : null;
+  const currentUser = useCurrentUser();
   const scopedOrgId =
     currentUser?.role === "sriv_moderator"
       ? currentUser?.branch?.organization?.id

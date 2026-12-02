@@ -1,9 +1,10 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { authService } from "@/api/services/auth.service";
-import { storeAuth } from "@/api/hooks/use-auth";
-import type { LoginResponse, UserData } from "@/api/types/auth";
+import { loadMe, storeAuth, useMe } from "@/api/hooks/use-auth";
+import type { UserData } from "@/api/types/auth";
 import { isEchAccount } from "@/lib/permissions";
 
 interface AuthGuardProps {
@@ -14,19 +15,6 @@ interface AuthGuardProps {
 const DEFAULT_PUBLIC_ROUTES = ["/login", "/auth/callback"];
 const ECH_DEFAULT_ROUTE = "/defective-works";
 const PUBLIC_DEFECT_CREATE_ROUTE = "/defective-works/create";
-
-// Map organization_id to EMM depo_id (stored on the user as `emm_depo_id`,
-// read by the TU-137 pages).
-const ORG_TO_DEPO_ID: Record<number, number> = {
-  1: 1,
-  2: 2,
-  3: 7,
-  4: 6,
-  5: 3,
-  6: 4,
-  7: 8,
-  8: 5,
-};
 
 // Codes already acted on (stored + navigated). Module-level so StrictMode's
 // double effect and later re-renders never handle the same code twice.
@@ -77,6 +65,7 @@ function getDefaultRouteForRole(user: UserData | null): string {
 export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [isClient, setIsClient] = useState(false);
   const searchParams = useSearchParams();
 
@@ -91,6 +80,16 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
   const isLoginPage = pathname === "/login";
   const isPublicRoute = safePublicRoutes.includes(pathname);
 
+  // Routes whose guarding depends on who the user is. The user always comes
+  // from the server (/me), never from storage.
+  const needsUser =
+    !isPublicRoute || isLoginPage || pathname === PUBLIC_DEFECT_CREATE_ROUTE;
+  const {
+    data: user,
+    isError: isUserError,
+    refetch: refetchUser,
+  } = useMe({ enabled: !authCode && needsUser });
+
   useEffect(() => {
     setIsClient(true);
   }, []);
@@ -98,34 +97,41 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
   useEffect(() => {
     if (!isClient || !authCode) return;
 
-    // SSO hand-off: exchange the one-time code for tokens + user, store them
-    // exactly like the username/password login, then route by role.
+    const fail = (error: unknown) => {
+      // Expired / used / invalid code: treat as not logged in.
+      console.error("Failed to exchange auth code", error);
+      authService.clearStorage();
+      router.replace("/login");
+    };
+
+    // SSO hand-off: exchange the one-time code for tokens, store them exactly
+    // like the username/password login, then route by the server's /me user.
     authService
       .exchangeHandoffCode(authCode)
-      .then((data) => {
+      .then(async (data) => {
         if (handledAuthCodes.has(authCode)) return;
         handledAuthCodes.add(authCode);
 
-        const orgId = data.branch?.organization?.id;
-        const authData = {
-          ...data,
-          ...(orgId && ORG_TO_DEPO_ID[orgId]
-            ? { emm_depo_id: ORG_TO_DEPO_ID[orgId] }
-            : {}),
-        } as LoginResponse;
-        storeAuth(authData);
+        let me: UserData;
+        try {
+          storeAuth(data);
+          me = await loadMe(queryClient);
+        } catch (error) {
+          fail(error);
+          return;
+        }
 
         const params = new URLSearchParams(window.location.search);
         params.delete("auth_code");
         const page = params.get("page") || "";
-        const usePage = !isEchAccount(authData) && isSafeInternalPath(page);
+        const usePage = !isEchAccount(me) && isSafeInternalPath(page);
         if (usePage) params.delete("page");
 
-        const target = isEchAccount(authData)
+        const target = isEchAccount(me)
           ? ECH_DEFAULT_ROUTE
           : usePage
             ? page
-            : getDefaultRouteForRole(authData);
+            : getDefaultRouteForRole(me);
         // Keep any other params, minus auth_code (and `page` once consumed).
         const query = params.toString();
         router.replace(
@@ -135,13 +141,9 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
       .catch((error) => {
         if (handledAuthCodes.has(authCode)) return;
         handledAuthCodes.add(authCode);
-
-        // Expired / used / invalid code: treat as not logged in.
-        console.error("Failed to exchange auth code", error);
-        authService.clearStorage();
-        router.replace("/login");
+        fail(error);
       });
-  }, [authCode, isClient, router]);
+  }, [authCode, isClient, queryClient, router]);
 
   useEffect(() => {
     if (!isClient || authCode) return;
@@ -153,12 +155,12 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
       return;
     }
 
-    if (isAuthenticated) {
-      const storedUser = authService.getUser();
-      const defaultRoute = getDefaultRouteForRole(storedUser);
+    // Role-based redirects wait for the server's user.
+    if (isAuthenticated && needsUser && user) {
+      const defaultRoute = getDefaultRouteForRole(user);
 
       if (
-        isEchAccount(storedUser) &&
+        isEchAccount(user) &&
         pathname === PUBLIC_DEFECT_CREATE_ROUTE
       ) {
         router.replace(ECH_DEFAULT_ROUTE);
@@ -168,7 +170,7 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
       // ECH is a stricter account scope than role. Even an admin ECH account
       // cannot navigate to non-revision pages by entering their URL directly.
       if (
-        isEchAccount(storedUser) &&
+        isEchAccount(user) &&
         !isPublicRoute &&
         !isEchAllowedRoute(pathname)
       ) {
@@ -188,7 +190,16 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
         return;
       }
     }
-  }, [authCode, isClient, isLoginPage, isPublicRoute, pathname, router]);
+  }, [
+    authCode,
+    isClient,
+    isLoginPage,
+    isPublicRoute,
+    needsUser,
+    pathname,
+    router,
+    user,
+  ]);
 
   if (!isClient || authCode) {
     return (
@@ -214,10 +225,45 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
     );
   }
 
+  // Until the server confirms who the user is, render nothing role-dependent.
+  if (needsUser && authService.isAuthenticated() && !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          {isUserError ? (
+            <>
+              <p className="text-red-600 mb-4">
+                Foydalanuvchi ma'lumotlarini yuklab bo'lmadi.
+              </p>
+              <div className="flex justify-center gap-4">
+                <button
+                  onClick={() => refetchUser()}
+                  className="text-[#2354bf] hover:underline"
+                >
+                  Qayta urinish
+                </button>
+                <button
+                  onClick={() => authService.logout()}
+                  className="text-[#2354bf] hover:underline"
+                >
+                  Chiqish
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <p className="text-gray-600">Yuklanmoqda...</p>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (!isPublicRoute && authService.isAuthenticated()) {
-    const storedUser = authService.getUser();
     if (
-      isEchAccount(storedUser) &&
+      isEchAccount(user ?? null) &&
       !isEchAllowedRoute(pathname)
     ) {
       return (
@@ -236,7 +282,7 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
     isPublicRoute &&
     pathname === PUBLIC_DEFECT_CREATE_ROUTE &&
     authService.isAuthenticated() &&
-    isEchAccount(authService.getUser())
+    isEchAccount(user ?? null)
   ) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -249,8 +295,6 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
   }
 
   if (isLoginPage && authService.isAuthenticated()) {
-    const storedUser = authService.getUser();
-    const defaultRoute = getDefaultRouteForRole(storedUser);
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
@@ -263,8 +307,7 @@ export function AuthGuard({ children, publicRoutes }: AuthGuardProps) {
 
   // Check if authenticated user is on root but should be on a different default route
   if (authService.isAuthenticated() && pathname === "/") {
-    const storedUser = authService.getUser();
-    const defaultRoute = getDefaultRouteForRole(storedUser);
+    const defaultRoute = getDefaultRouteForRole(user ?? null);
     if (defaultRoute !== "/") {
       return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50">

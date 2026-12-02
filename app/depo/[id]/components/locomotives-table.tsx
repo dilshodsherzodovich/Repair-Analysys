@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { Pencil, Eye } from "lucide-react";
 import {
   useGetLocomotiveModels,
@@ -10,7 +10,7 @@ import {
 } from "@/api/hooks/use-locomotives";
 import { cn } from "@/lib/utils";
 import { hasPermission } from "@/lib/permissions";
-import { UserData } from "@/api/types/auth";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { SpecialComponentsModal } from "./special-components-modal";
 import { LocomotiveModelData, SpecialComponent } from "@/api/types/locomotive";
 
@@ -59,7 +59,7 @@ export default function LocomotivesTable() {
     [locomotiveModelsData],
   );
 
-  const [user, setUser] = useState<UserData | null>(null);
+  const user = useCurrentUser();
   const [selectedLocomotive, setSelectedLocomotive] = useState<{
     id: number;
     name: string;
@@ -70,17 +70,6 @@ export default function LocomotivesTable() {
 
   const locomotives = data?.results ?? [];
   const showEmpty = !isPending && locomotives.length === 0;
-
-  useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      try {
-        setUser(JSON.parse(userData));
-      } catch (error) {
-        console.error("Failed to parse user data:", error);
-      }
-    }
-  }, []);
 
   const canViewPassport = hasPermission(user, "view_locomotive_passport");
   const canEditPassport = hasPermission(user, "edit_locomotive_passport");

@@ -31,11 +31,11 @@ import {
 import { cn } from "@/lib/utils";
 import { canAccessSection } from "@/lib/permissions";
 import { Button } from "@/ui/button";
-import { authService } from "@/api/services/auth.service";
 import { useTranslations } from "next-intl";
 import { useOrganizations } from "@/api/hooks/use-organizations";
 import type { UserData } from "@/api/types/auth";
 import type { Organization } from "@/api/types/organizations";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 interface NavChild {
   name: string;
@@ -89,7 +89,7 @@ export function Sidebar({ isCollapsed }: SidebarProps) {
   const router = useRouter();
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
-  const user = authService.getUser();
+  const user = useCurrentUser();
   const { data: organizationsData } = useOrganizations(
     user ? { no_page: true } : undefined,
   );

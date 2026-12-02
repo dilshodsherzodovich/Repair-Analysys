@@ -11,7 +11,7 @@ import {
 } from "@/api/hooks/use-locomotives";
 import { Loader2, Save, X, ArrowLeft, FileDown } from "lucide-react";
 import { hasPermission } from "@/lib/permissions";
-import { UserData } from "@/api/types/auth";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import {
   useComponents,
   useBulkUpdateComponentValues,
@@ -91,7 +91,7 @@ export default function LocomotivePassportForm({
   const [componentFormValues, setComponentFormValues] =
     useState<ComponentValueFormState>({});
   const [isEditing, setIsEditing] = useState(isEditMode);
-  const [user, setUser] = useState<UserData | null>(null);
+  const user = useCurrentUser();
   const [hasInitializedComponents, setHasInitializedComponents] =
     useState(false);
   const [hasShownSuccessToast, setHasShownSuccessToast] = useState(false);
@@ -168,17 +168,6 @@ export default function LocomotivePassportForm({
     },
     [],
   );
-
-  useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      try {
-        setUser(JSON.parse(userData));
-      } catch (error) {
-        console.error("Failed to parse user data:", error);
-      }
-    }
-  }, []);
 
   // Set active section when locomotive detail is loaded (including from cache).
   useEffect(() => {
