@@ -1,5 +1,6 @@
 {
   "Common": {
+    "inactive": "неактивный",
     "filters": "Фильтры",
     "remove_filter": "Убрать фильтр",
     "view_list": "Список",
@@ -589,6 +590,7 @@
     "brand_subtitle": "Цифровая аналитика",
     "organization_label": "Организация",
     "nav": {
+      "purchase": "Госзакупки",
       "depot": "Паспорт локомотива",
       "bandages": "Бандажи",
       "crankshaft": "Коленчатый вал",
@@ -638,7 +640,11 @@
     "sriv_moderator": "Сривчи",
     "payroll": "ОТЗ",
     "payroll_admin": "Админ ОТЗ",
-    "accountant": "Бухгалтер"
+    "accountant": "Бухгалтер",
+    "taminotchi": "Снабженец",
+    "ech_staff": "Сотрудник ЭЧ",
+    "ech_admin": "Админ ЭЧ",
+    "observer": "Наблюдатель"
   },
   "PaginatedTable": {
     "actions_label": "Действия",
@@ -1119,6 +1125,7 @@
     "error_status": "Пожалуйста, выберите статус."
   },
   "OrdersPage": {
+    "inactive": "неактивный",
     "statistics": {
       "title": "Статистика МПР (текущий год)",
       "details": "Подробная статистика",
@@ -1757,6 +1764,115 @@
     "update": "Обновить",
     "save": "Сохранить",
     "set_baseline": "Настройка"
+  },
+  "PurchasePage": {
+    "title": "Госзакупки",
+    "description": "Реестр договоров (Приложение 3)",
+    "breadcrumbs_home": "Главная",
+    "tab_contracts": "Договоры",
+    "tab_summary": "Месячный отчёт",
+    "search_placeholder": "Поставщик, договор, ЛОТ, предмет...",
+    "empty_title": "Договоры не найдены",
+    "empty_description": "Измените фильтры или добавьте новый договор",
+    "summary_title": "Месячный отчёт (Приложение 4)",
+    "summary_description": "Рассчитывается автоматически по договорам",
+    "category": {
+      "external": "Вне системы",
+      "uty_system": "Система УТЙ"
+    },
+    "columns": {
+      "contract_date": "Дата договора",
+      "organization": "Депо",
+      "contract_number": "Номер договора",
+      "supplier": "Поставщик",
+      "inn": "ИНН",
+      "category": "Категория",
+      "contract_amount": "Сумма договора",
+      "paid_amount": "Оплачено",
+      "purchase_type": "Вид закупки",
+      "subject": "Предмет договора",
+      "initiator": "Инициатор закупки"
+    },
+    "filters": {
+      "year": "Год",
+      "all_years": "Все годы",
+      "month": "Месяц",
+      "all_months": "Все месяцы",
+      "category": "Категория",
+      "all_categories": "Все категории",
+      "purchase_type": "Вид закупки",
+      "all_purchase_types": "Все виды закупок",
+      "organization": "Депо",
+      "all_organizations": "Все депо"
+    },
+    "form": {
+      "title_create": "Добавить договор",
+      "title_edit": "Редактировать договор",
+      "supplier_name": "Наименование поставщика",
+      "supplier_inn": "ИНН поставщика",
+      "inn_hint": "9 или 14 цифр",
+      "supplier_category": "Категория поставщика",
+      "contract_number": "Номер договора",
+      "contract_date": "Дата договора",
+      "lot_number": "Номер ЛОТа",
+      "initial_amount": "Начальная сумма",
+      "contract_amount": "Сумма договора",
+      "paid_amount": "Выполненная оплата",
+      "unit_price": "Цена за единицу",
+      "unit": "Единица измерения",
+      "quantity": "Количество",
+      "purchase_type": "Вид закупки",
+      "manufacturer_type": "Производитель",
+      "operator": "Оператор",
+      "initiator": "Инициатор закупки",
+      "subject": "Предмет договора",
+      "select_placeholder": "Выберите",
+      "cancel": "Отмена",
+      "saving": "Сохранение...",
+      "submit_create": "Добавить",
+      "submit_edit": "Сохранить"
+    },
+    "summary": {
+      "number": "№",
+      "month": "Месяц",
+      "total": "Всего договоров",
+      "external": "Поставщики вне системы УТЙ",
+      "uty_system": "Предприятия системы УТЙ",
+      "count": "Кол-во",
+      "amount": "Сумма",
+      "paid": "Оплачено",
+      "jami": "Итого"
+    },
+    "months": {
+      "1": "Январь",
+      "2": "Февраль",
+      "3": "Март",
+      "4": "Апрель",
+      "5": "Май",
+      "6": "Июнь",
+      "7": "Июль",
+      "8": "Август",
+      "9": "Сентябрь",
+      "10": "Октябрь",
+      "11": "Ноябрь",
+      "12": "Декабрь"
+    },
+    "messages": {
+      "create_success": "Договор добавлен",
+      "update_success": "Договор обновлён",
+      "delete_success": "Договор удалён"
+    },
+    "errors": {
+      "generic": "Ошибка",
+      "create": "Не удалось добавить договор",
+      "update": "Не удалось обновить договор",
+      "delete": "Не удалось удалить договор",
+      "export": "Не удалось скачать файл",
+      "load": "Не удалось загрузить данные",
+      "required": "Заполните все обязательные поля",
+      "inn": "ИНН должен состоять из 9 или 14 цифр",
+      "paid_exceeds": "Оплата не может превышать сумму договора"
+    }
   },
   "Tu137Page": {
     "title": "TU-137",

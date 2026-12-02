@@ -67,6 +67,12 @@ export type Permission =
   | "edit_maneuver_journal"
   | "delete_maneuver_journal"
 
+  // state purchases (Davlat xaridlari)
+  | "view_purchase"
+  | "create_purchase"
+  | "edit_purchase"
+  | "delete_purchase"
+
   // tu-137 permissions
   | "view_tu137"
 
@@ -82,10 +88,18 @@ export type Permission =
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   ech_staff: [],
   ech_admin: [],
+  // procurement officer: enters the contracts of their own depot
+  taminotchi: [
+    "view_purchase",
+    "create_purchase",
+    "edit_purchase",
+    "delete_purchase",
+  ],
   observer: [],
   admin: [
     "edit_bandage",
     "edit_crankshaft",
+    "view_purchase",
     "view_dashboard",
     "view_reports",
     "view_defects",
@@ -250,6 +264,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "view_sriv_payment_report",
     "export_sriv_delays",
   ],
+  // dispatcher-side operator: only the MPR / brak / defekt journal here
+  operator: ["view_orders", "create_order", "edit_order", "delete_order"],
   payroll: ["view_recovery", "confirm_payroll"],
   payroll_admin: ["view_recovery", "confirm_payroll"],
   accountant: ["view_recovery", "confirm_recovery"],
@@ -385,6 +401,9 @@ export function canAccessSection(
     }
     case "razvarot": {
       return hasPermission(user, "view_maneuver_journal");
+    }
+    case "purchase": {
+      return hasPermission(user, "view_purchase");
     }
     case "tu-137": {
       return hasPermission(user, "view_tu137");

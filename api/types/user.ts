@@ -16,6 +16,8 @@ export type UserRole =
   | "accountant"
   | "ech_staff"
   | "ech_admin"
+  | "taminotchi"
+  | "operator"
   | "observer"
 
 // Interface for the ProfileModel object

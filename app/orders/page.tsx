@@ -24,7 +24,10 @@ import { truncateFilename } from "@/utils/format-filename";
 import { exportOrdersExcel } from "@/api/services/orders.service";
 import { authService } from "@/api/services/auth.service";
 import { format } from "date-fns";
-import { useGetLocomotives } from "@/api/hooks/use-locomotives";
+import {
+  locomotiveLabel,
+  useSrivLocomotives,
+} from "@/api/hooks/use-sriv-locomotives";
 import { useOrganizations } from "@/api/hooks/use-organizations";
 import { MprStatusStats } from "@/components/orders/mpr-status-stats";
 import { hasPermission, type Permission } from "@/lib/permissions";
@@ -95,8 +98,8 @@ export default function OrdersPage() {
   const deleteOrderMutation = useDeleteOrder();
   const setStatusMutation = useSetOrderConfirmStatus();
 
-  const { data: locomotivesData, isLoading: isLoadingLocomotives } =
-    useGetLocomotives();
+  const { items: locomotiveItems, isLoading: isLoadingLocomotives } =
+    useSrivLocomotives();
 
   const currentUser =
     authService.getUser();
@@ -121,33 +124,26 @@ export default function OrdersPage() {
   const currentPage = page ? parseInt(page) : 1;
   const itemsPerPage = pageSize ? parseInt(pageSize) : 10;
 
-  const locomotiveOptions = useMemo(() => {
-    const options = [{ value: "", label: t("options.all_locomotives") }];
-    if (locomotivesData && Array.isArray(locomotivesData?.results)) {
-      locomotivesData?.results?.forEach(
-        (locomotive: { id: number; name?: string; model_name?: string }) => {
-          options.push({
-            value: locomotive.name || "",
-            label:
-              locomotive.name ||
-              locomotive.model_name ||
-              `Lokomotiv ${locomotive.id}`,
-          });
-        },
-      );
-    }
-    return options;
-  }, [locomotivesData, t]);
+  // The list filter holds the locomotive name (it feeds the search), so the
+  // option value stays the name; inactive locomotives are marked in the label.
+  const locomotiveOptions = useMemo(
+    () => [
+      { value: "", label: t("options.all_locomotives") },
+      ...locomotiveItems.map((loc) => ({
+        value: loc.name,
+        label: locomotiveLabel(loc, t("inactive")),
+      })),
+    ],
+    [locomotiveItems, t],
+  );
 
   // The locomotive filter holds the name; the statistics endpoint wants the id
   const statLocomotiveId = useMemo(
     () =>
       locomotive
-        ? (locomotivesData?.results ?? []).find(
-            (loc: { id: number; name?: string }) => loc.name === locomotive,
-          )?.id
+        ? locomotiveItems.find((loc) => loc.name === locomotive)?.id
         : undefined,
-    [locomotivesData, locomotive],
+    [locomotiveItems, locomotive],
   );
 
   const organizationOptions = useMemo(() => {
@@ -510,7 +506,6 @@ export default function OrdersPage() {
         isLoading={isLoading}
         error={error}
         totalPages={totalPages}
-        totalItems={totalItems}
         updateQueryParams={true}
         onEdit={isAdmin ? undefined : handleEdit}
         onDelete={isAdmin ? undefined : handleDelete}

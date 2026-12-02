@@ -14,7 +14,7 @@ import {
 } from "@/ui/select";
 import { Button } from "@/ui/button";
 import type { OrderData, CreateOrderPayload, UpdateOrderPayload } from "@/api/types/orders";
-import { useGetLocomotives } from "@/api/hooks/use-locomotives";
+import { useSrivLocomotiveOptions } from "@/api/hooks/use-sriv-locomotives";
 import { FormField } from "@/ui/form-field";
 import { FileUpload } from "@/ui/file-upload";
 import { DatePicker } from "@/ui/date-picker";
@@ -107,8 +107,8 @@ export function OrderModal({
     ...INITIAL_FORM_STATE,
   }));
 
-  const { data: locomotivesData, isPending: isLoadingLocomotives } =
-    useGetLocomotives(isOpen);
+  const { options: srivLocomotiveOptions, isLoading: isLoadingLocomotives } =
+    useSrivLocomotiveOptions(tc("inactive"), isOpen);
 
   // Check if user has choose_organization permission
   const user = authService.getUser();
@@ -118,14 +118,15 @@ export function OrderModal({
   const { data: organizationsData, isLoading: isLoadingOrganizations } =
     useOrganizations();
 
-  const locomotiveOptions = useMemo<LocomotiveOption[]>(() => {
-    if (!locomotivesData) return [];
-    return locomotivesData?.results.map((locomotive) => ({
-      id: locomotive.id,
-      label: `${locomotive.name} (${locomotive.model_name})`,
-      value: locomotive.id.toString(),
-    }));
-  }, [locomotivesData]);
+  const locomotiveOptions = useMemo<LocomotiveOption[]>(
+    () =>
+      srivLocomotiveOptions.map((o) => ({
+        id: Number(o.value),
+        label: o.label,
+        value: o.value,
+      })),
+    [srivLocomotiveOptions],
+  );
 
   const organizationOptions = useMemo(() => {
     if (!organizationsData || !Array.isArray(organizationsData)) return [];

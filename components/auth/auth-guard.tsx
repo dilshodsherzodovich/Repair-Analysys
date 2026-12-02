@@ -31,6 +31,10 @@ function getDefaultRouteForRole(user: UserData | null): string {
 
   const role = user.role.toLowerCase();
 
+  if (role === "taminotchi") {
+    return "/purchases";
+  }
+
   if (role === "sriv_moderator" || role === "sriv_admin") {
     return "/delays";
   }

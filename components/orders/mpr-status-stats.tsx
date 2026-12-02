@@ -35,14 +35,14 @@ interface MprStatusStatsProps {
   organizationId?: string;
 }
 
-/** Each status: tile tone, share-bar colour and chart colour, all tokens. */
+/** Each status: tile tone and chart colour, all tokens. */
 const STATUS_META: Record<
   ConfirmStatus,
-  { tone: StatTone; bar: string; chart: string; icon: LucideIcon }
+  { tone: StatTone; chart: string; icon: LucideIcon }
 > = {
-  pending: { tone: "warning", bar: "bg-warning", chart: "var(--warning)", icon: Clock },
-  confirmed: { tone: "success", bar: "bg-success", chart: "var(--success)", icon: CheckCircle2 },
-  rejected: { tone: "danger", bar: "bg-destructive", chart: "var(--destructive)", icon: XCircle },
+  pending: { tone: "warning", chart: "var(--warning)", icon: Clock },
+  confirmed: { tone: "success", chart: "var(--success)", icon: CheckCircle2 },
+  rejected: { tone: "danger", chart: "var(--destructive)", icon: XCircle },
 };
 
 const STATUSES: ConfirmStatus[] = ["pending", "confirmed", "rejected"];
@@ -56,25 +56,29 @@ const formatMoney = (value: number) => {
   return formatNumber(v);
 };
 
+type JournalType = "mpr" | "invalid" | "defect";
+
 interface StatusTotals {
   mpr: number;
   invalid: number;
   defect: number;
-  total: number;
   damage: number;
-  months: number[];
+  /** Monthly counts per journal type — MPR, Brak and Defekt are never added up. */
+  months: Record<JournalType, number[]>;
 }
 
 const emptyTotals = (): StatusTotals => ({
   mpr: 0,
   invalid: 0,
   defect: 0,
-  total: 0,
   damage: 0,
-  months: new Array(STAT_MONTHS.length).fill(0),
+  months: {
+    mpr: new Array(STAT_MONTHS.length).fill(0),
+    invalid: new Array(STAT_MONTHS.length).fill(0),
+    defect: new Array(STAT_MONTHS.length).fill(0),
+  },
 });
 
-type JournalType = "mpr" | "invalid" | "defect";
 const JOURNAL_TYPES: JournalType[] = ["mpr", "invalid", "defect"];
 
 const isJournalType = (value?: string): value is JournalType =>
@@ -92,11 +96,11 @@ function summarize(orgs: MprOrgStatistics[], journalType?: JournalType): StatusT
     acc.damage += Number(o.total_damage_amount ?? 0);
     STAT_MONTHS.forEach((m, i) => {
       const c = o.months?.[m];
-      acc.months[i] +=
-        keep("mpr", c?.mpr) + keep("invalid", c?.invalid) + keep("defect", c?.defect);
+      acc.months.mpr[i] += keep("mpr", c?.mpr);
+      acc.months.invalid[i] += keep("invalid", c?.invalid);
+      acc.months.defect[i] += keep("defect", c?.defect);
     });
   }
-  acc.total = acc.mpr + acc.invalid + acc.defect;
   return acc;
 }
 
@@ -112,6 +116,9 @@ export function MprStatusStats({
   const tc = useTranslations("JournalStatistics");
 
   const [chartOpen, setChartOpen] = useState(true);
+  // The chart shows one journal type at a time; a type picked in the page
+  // filters wins.
+  const [chartType, setChartType] = useState<JournalType>("mpr");
 
   const journalType = isJournalType(journalTypeFilter) ? journalTypeFilter : undefined;
 
@@ -154,7 +161,6 @@ export function MprStatusStats({
       g.mpr += x.mpr;
       g.invalid += x.invalid;
       g.defect += x.defect;
-      g.total += x.total;
       g.damage += x.damage;
     }
     return g;
@@ -169,15 +175,16 @@ export function MprStatusStats({
     [t],
   );
 
+  const activeChartType: JournalType = journalType ?? chartType;
   const chartData = useMemo(
     () =>
       STAT_MONTHS.map((month, i) => ({
         month: tc(`months.${month}`),
-        pending: totals.pending.months[i],
-        confirmed: totals.confirmed.months[i],
-        rejected: totals.rejected.months[i],
+        pending: totals.pending.months[activeChartType][i],
+        confirmed: totals.confirmed.months[activeChartType][i],
+        rejected: totals.rejected.months[activeChartType][i],
       })),
-    [totals, tc],
+    [totals, tc, activeChartType],
   );
 
   const statusLabel = (s: ConfirmStatus) =>
@@ -216,7 +223,7 @@ export function MprStatusStats({
                 selected={activeStatus === ""}
                 totals={grand}
                 labels={labels}
-                showBreakdown={!journalType}
+                journalType={journalType}
                 onClick={() => onStatusSelect("")}
               />
               {STATUSES.map((s) => (
@@ -225,12 +232,10 @@ export function MprStatusStats({
                   label={statusLabel(s)}
                   icon={STATUS_META[s].icon}
                   tone={STATUS_META[s].tone}
-                  bar={STATUS_META[s].bar}
                   selected={activeStatus === s}
                   totals={totals[s]}
-                  share={grand.total ? totals[s].total / grand.total : 0}
                   labels={labels}
-                  showBreakdown={!journalType}
+                  journalType={journalType}
                   onClick={() => onStatusSelect(activeStatus === s ? "" : s)}
                 />
               ))}
@@ -248,6 +253,27 @@ export function MprStatusStats({
               </DisclosureTrigger>
               {chartOpen && (
                 <div className="px-2 pb-3 pt-1">
+                  {!journalType && (
+                    <div className="flex gap-1 px-2 pb-2" role="tablist">
+                      {JOURNAL_TYPES.map((type) => (
+                        <button
+                          key={type}
+                          type="button"
+                          role="tab"
+                          aria-selected={chartType === type}
+                          onClick={() => setChartType(type)}
+                          className={cn(
+                            "rounded-md px-3 py-1 text-xs font-medium transition-colors",
+                            chartType === type
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {labels[type]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <ChartContainer config={chartConfig} className="aspect-auto h-[320px] w-full">
                     <ComposedChart data={chartData} margin={{ top: 8, left: 4, right: 4, bottom: 0 }}>
                       <CartesianGrid
@@ -282,33 +308,31 @@ export function MprStatusStats({
   );
 }
 
-/** A StatCard for one status: total, share of all, breakdown and damage. */
+/**
+ * A StatCard for one status. MPR, Brak and Defekt are separate things, so the
+ * tile shows each count on its own — never a sum — plus the damage amount.
+ */
 function StatusTile({
   label,
   icon,
   tone,
-  bar,
   selected,
   totals,
-  share,
   labels,
-  showBreakdown,
+  journalType,
   onClick,
 }: {
   label: string;
   icon: LucideIcon;
   tone: StatTone;
-  /** Share-bar colour class; omitted on the "all statuses" tile. */
-  bar?: string;
   selected: boolean;
   totals: StatusTotals;
-  /** 0..1 share of all records; omitted on the "all statuses" tile. */
-  share?: number;
   labels: { mpr: string; invalid: string; defect: string; damage: string };
-  /** The per-type counts and damage; hidden when one journal type is picked. */
-  showBreakdown: boolean;
+  /** Journal type picked in the page filters; then only that count is shown. */
+  journalType?: JournalType;
   onClick: () => void;
 }) {
+  const types = journalType ? [journalType] : JOURNAL_TYPES;
   return (
     <StatCard
       label={label}
@@ -318,54 +342,31 @@ function StatusTile({
       onClick={onClick}
       className="gap-3 py-4"
       value={
-        <span className="flex items-baseline gap-2">
-          {formatCount(totals.total)}
-          {share !== undefined && (
-            <span className="text-xs font-medium text-muted-foreground">
-              {Math.round(share * 100)}%
-            </span>
+        <span
+          className={cn(
+            "grid gap-2",
+            types.length === 1 ? "grid-cols-1" : "grid-cols-3",
           )}
+        >
+          {types.map((type) => (
+            <span key={type} className="flex flex-col">
+              <span className="tabular-nums">{formatCount(totals[type])}</span>
+              <span className="text-2xs font-medium text-muted-foreground">
+                {labels[type]}
+              </span>
+            </span>
+          ))}
         </span>
       }
       caption={
-        <span className="flex flex-col gap-3">
-          {share !== undefined && bar && (
-            <span className="block h-1.5 w-full overflow-hidden rounded-full bg-muted">
-              <span
-                className={cn("block h-full rounded-full", bar)}
-                style={{ width: `${Math.max(share * 100, share > 0 ? 3 : 0)}%` }}
-              />
-            </span>
-          )}
-          {showBreakdown && (
-            <>
-              <span className="grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
-                {(
-                  [
-                    [labels.mpr, totals.mpr],
-                    [labels.invalid, totals.invalid],
-                    [labels.defect, totals.defect],
-                  ] as const
-                ).map(([l, v]) => (
-                  <span key={l} className="flex flex-col">
-                    <span className="text-sm font-semibold tabular-nums text-foreground">
-                      {formatCount(v)}
-                    </span>
-                    <span className="text-2xs text-muted-foreground">{l}</span>
-                  </span>
-                ))}
-              </span>
-              <span className="flex items-center justify-between rounded-md bg-surface-muted px-2.5 py-1.5 text-xs">
-                <span className="text-muted-foreground">{labels.damage}</span>
-                <span
-                  className="font-semibold tabular-nums text-foreground"
-                  title={formatNumber(totals.damage)}
-                >
-                  {formatMoney(totals.damage)}
-                </span>
-              </span>
-            </>
-          )}
+        <span className="flex items-center justify-between rounded-md bg-surface-muted px-2.5 py-1.5 text-xs">
+          <span className="text-muted-foreground">{labels.damage}</span>
+          <span
+            className="font-semibold tabular-nums text-foreground"
+            title={formatNumber(totals.damage)}
+          >
+            {formatMoney(totals.damage)}
+          </span>
         </span>
       }
     />

@@ -1,5 +1,6 @@
 {
   "Common": {
+    "inactive": "nofaol",
     "filters": "Filtrlar",
     "remove_filter": "Filtrni olib tashlash",
     "view_list": "Ro'yxat",
@@ -589,6 +590,7 @@
     "brand_subtitle": "Raqamli tahlil",
     "organization_label": "Tashkilot",
     "nav": {
+      "purchase": "Davlat xaridlari",
       "depot": "Lokomotiv passporti",
       "bandages": "Bandajlar",
       "crankshaft": "Коленчатый вал",
@@ -638,7 +640,11 @@
     "sriv_moderator": "srivchi",
     "payroll": "OTZ",
     "payroll_admin": "OTZ admin",
-    "accountant": "Buxgalter"
+    "accountant": "Buxgalter",
+    "taminotchi": "Ta'minotchi",
+    "ech_staff": "ECH xodimi",
+    "ech_admin": "ECH admin",
+    "observer": "Kuzatuvchi"
   },
   "PaginatedTable": {
     "actions_label": "Amallar",
@@ -1119,6 +1125,7 @@
     "error_status": "Iltimos, holatni tanlang."
   },
   "OrdersPage": {
+    "inactive": "nofaol",
     "statistics": {
       "title": "MPR statistikasi (joriy yil)",
       "details": "Batafsil statistika",
@@ -1757,6 +1764,115 @@
     "update": "Yangilash",
     "save": "Saqlash",
     "set_baseline": "Sozlash"
+  },
+  "PurchasePage": {
+    "title": "Davlat xaridlari",
+    "description": "Shartnomalar reyestri (3-ilova)",
+    "breadcrumbs_home": "Bosh sahifa",
+    "tab_contracts": "Shartnomalar",
+    "tab_summary": "Oylik hisobot",
+    "search_placeholder": "Yetkazib beruvchi, shartnoma, LOT, predmet...",
+    "empty_title": "Shartnomalar topilmadi",
+    "empty_description": "Filtrlarni o'zgartiring yoki yangi shartnoma qo'shing",
+    "summary_title": "Oylik hisobot (4-ilova)",
+    "summary_description": "Shartnomalar asosida avtomatik hisoblanadi",
+    "category": {
+      "external": "Tizimdan tashqari",
+      "uty_system": "UTY tizimi"
+    },
+    "columns": {
+      "contract_date": "Shartnoma sanasi",
+      "organization": "Depo",
+      "contract_number": "Shartnoma raqami",
+      "supplier": "Yetkazib beruvchi",
+      "inn": "STIR",
+      "category": "Toifa",
+      "contract_amount": "Shartnoma summasi",
+      "paid_amount": "To'langan",
+      "purchase_type": "Xarid turi",
+      "subject": "Shartnoma predmeti",
+      "initiator": "Xarid tashabbuskori"
+    },
+    "filters": {
+      "year": "Yil",
+      "all_years": "Barcha yillar",
+      "month": "Oy",
+      "all_months": "Barcha oylar",
+      "category": "Toifa",
+      "all_categories": "Barcha toifalar",
+      "purchase_type": "Xarid turi",
+      "all_purchase_types": "Barcha xarid turlari",
+      "organization": "Depo",
+      "all_organizations": "Barcha depolar"
+    },
+    "form": {
+      "title_create": "Shartnoma qo'shish",
+      "title_edit": "Shartnomani tahrirlash",
+      "supplier_name": "Yetkazib beruvchi nomi",
+      "supplier_inn": "Yetkazib beruvchi STIRi",
+      "inn_hint": "9 yoki 14 raqam",
+      "supplier_category": "Yetkazib beruvchi toifasi",
+      "contract_number": "Shartnoma raqami",
+      "contract_date": "Shartnoma sanasi",
+      "lot_number": "LOT raqami",
+      "initial_amount": "Boshlang'ich summa",
+      "contract_amount": "Shartnoma summasi",
+      "paid_amount": "Amalga oshirilgan to'lov",
+      "unit_price": "Bir dona tovar narxi",
+      "unit": "O'lchov birligi",
+      "quantity": "Tovar miqdori",
+      "purchase_type": "Xarid turi",
+      "manufacturer_type": "Ishlab chiqaruvchi",
+      "operator": "Operator",
+      "initiator": "Xarid tashabbuskori",
+      "subject": "Shartnoma predmeti",
+      "select_placeholder": "Tanlang",
+      "cancel": "Bekor qilish",
+      "saving": "Saqlanmoqda...",
+      "submit_create": "Qo'shish",
+      "submit_edit": "Saqlash"
+    },
+    "summary": {
+      "number": "№",
+      "month": "Oy",
+      "total": "Umumiy shartnomalar",
+      "external": "UTY tizimiga tegishli bo'lmagan yetkazib beruvchilar",
+      "uty_system": "UTY tizimi korxonalari",
+      "count": "Soni",
+      "amount": "Summasi",
+      "paid": "To'langan",
+      "jami": "Jami"
+    },
+    "months": {
+      "1": "Yanvar",
+      "2": "Fevral",
+      "3": "Mart",
+      "4": "Aprel",
+      "5": "May",
+      "6": "Iyun",
+      "7": "Iyul",
+      "8": "Avgust",
+      "9": "Sentyabr",
+      "10": "Oktyabr",
+      "11": "Noyabr",
+      "12": "Dekabr"
+    },
+    "messages": {
+      "create_success": "Shartnoma qo'shildi",
+      "update_success": "Shartnoma yangilandi",
+      "delete_success": "Shartnoma o'chirildi"
+    },
+    "errors": {
+      "generic": "Xatolik",
+      "create": "Shartnomani qo'shib bo'lmadi",
+      "update": "Shartnomani yangilab bo'lmadi",
+      "delete": "Shartnomani o'chirib bo'lmadi",
+      "export": "Faylni yuklab bo'lmadi",
+      "load": "Ma'lumotlarni yuklab bo'lmadi",
+      "required": "Barcha majburiy maydonlarni to'ldiring",
+      "inn": "STIR 9 yoki 14 raqamdan iborat bo'lishi kerak",
+      "paid_exceeds": "To'lov shartnoma summasidan oshmasligi kerak"
+    }
   },
   "Tu137Page": {
     "title": "TU-137",

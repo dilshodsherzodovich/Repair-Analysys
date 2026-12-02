@@ -53,6 +53,11 @@ export const queryKeys = {
   logs: {
     list: "logs-list",
   },
+  purchase: {
+    choices: "purchase-choices",
+    contracts: "purchase-contracts",
+    summary: "purchase-summary",
+  },
   orders: {
     all: "orders-all",
     create: "orders-create",

@@ -160,6 +160,16 @@ export function Sidebar({ isCollapsed }: SidebarProps) {
       });
     }
 
+    if (user && canAccessSection(user, "purchase")) {
+      items.push({
+        key: "purchase",
+        name: t("nav.purchase"),
+        icon: PAGE_ICONS["/purchases"],
+        section: "purchase",
+        href: "/purchases",
+      });
+    }
+
     if (user && canAccessSection(user, "orders")) {
       items.push({
         key: "orders",
