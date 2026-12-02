@@ -1,4 +1,4 @@
-import api from "../axios";
+import api, { refreshAccessToken } from "../axios";
 import { LoginCredentials, LoginResponse, UserData } from "../types/auth";
 import { config, getSmartDepoUrl } from "@/lib/config";
 
@@ -21,6 +21,10 @@ const apiUrl = (path: string): string =>
 // One exchange per hand-off code: the code is single-use, so React StrictMode's
 // double effect (or any re-render) must reuse the in-flight request.
 const handoffExchanges = new Map<string, Promise<LoginResponse>>();
+
+// Background refresh started by isAuthenticated() for an expired access token.
+// Module-level so repeated checks (every render) share one attempt.
+let expiredSessionRefresh: Promise<void> | null = null;
 
 export const authService = {
   login: async (credentials: LoginCredentials): Promise<LoginResponse> => {
@@ -132,6 +136,20 @@ export const authService = {
       const isExpired = expiryDate <= now;
 
       if (isExpired) {
+        // The refresh token may still be valid: refresh (single-flight) and
+        // only log out if that fails, instead of logging out right away.
+        if (authService.getRefreshToken()) {
+          if (!expiredSessionRefresh) {
+            expiredSessionRefresh = refreshAccessToken()
+              .then((access) => {
+                if (!access) authService.logout();
+              })
+              .finally(() => {
+                expiredSessionRefresh = null;
+              });
+          }
+          return true;
+        }
         authService.logout();
         return false;
       }
