@@ -218,3 +218,11 @@ export const authService = {
     }
   },
 };
+
+// Old builds kept the login response (incl. role) under "user". Nothing reads it
+// any more; delete it as soon as the app loads so no editable copy of the user
+// profile stays in the browser. The user always comes from /account/auth/me/.
+if (typeof window !== "undefined") {
+  localStorage.removeItem("user");
+  localStorage.removeItem("user_emm_depo_id");
+}
