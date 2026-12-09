@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  getEmmAuthToken,
   getDriverInfo,
   getLatestLocation,
   getLocationHistory,
@@ -19,10 +18,7 @@ export function useDriverInfo(
 ) {
   return useQuery<DriverInfoApiResponse>({
     queryKey: ["emm-driver-info", locomotiveNumber, modelId],
-    queryFn: async () => {
-      const token = await getEmmAuthToken();
-      return getDriverInfo(token.value, locomotiveNumber!, modelId!);
-    },
+    queryFn: async () => getDriverInfo(locomotiveNumber!, modelId!),
     enabled: enabled && !!locomotiveNumber && !!modelId,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -35,10 +31,7 @@ export function useDriverInfo(
 export function useLocomotiveLocation(imei?: string, enabled: boolean = true) {
   return useQuery<LocationRecord | null>({
     queryKey: ["emm-location-latest", imei],
-    queryFn: async () => {
-      const token = await getEmmAuthToken();
-      return getLatestLocation(token.value, imei!);
-    },
+    queryFn: async () => getLatestLocation(imei!),
     enabled: enabled && !!imei,
     staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
@@ -57,10 +50,7 @@ export function useLocomotiveLocationHistory(
 ) {
   return useQuery<LocationRecord[]>({
     queryKey: ["emm-location-history", imei],
-    queryFn: async () => {
-      const token = await getEmmAuthToken();
-      return getLocationHistory(token.value, imei!);
-    },
+    queryFn: async () => getLocationHistory(imei!),
     enabled: enabled && !!imei,
     staleTime: 60 * 1000,
     gcTime: 5 * 60 * 1000,

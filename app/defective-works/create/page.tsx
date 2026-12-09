@@ -15,8 +15,6 @@ import {
   SearchableSelect,
 } from "@/ui/select";
 import { useSnackbar } from "@/providers/snackbar-provider";
-import { authService } from "@/api/services/auth.service";
-import type { LoginCredentials } from "@/api/types/auth";
 import { useGetLocomotives } from "@/api/hooks/use-locomotives";
 import { useOrganizations } from "@/api/hooks/use-organizations";
 import { useRevisionRemarkGroups } from "@/api/hooks/use-defective-works";
@@ -66,13 +64,19 @@ export default function PublicDefectiveWorkCreatePage() {
       setIsAuthLoading(true);
       setAuthError(null);
 
-      const credentials: LoginCredentials = {
-        username: "admin01",
-        password: "QO123456",
-      };
-
       try {
-        const loginData = await authService.login(credentials);
+        // Credentials live server-side; the proxy returns only the token.
+        const response = await fetch("/api/auth/defective-login", {
+          method: "POST",
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => null);
+          const detail = body?.detail ?? body?.message ?? body?.error;
+          throw new Error(
+            typeof detail === "string" ? detail : t("errors.auth")
+          );
+        }
+        const loginData = await response.json();
         // Store token in state only (not in localStorage)
         setTemporaryToken(loginData.access);
         setIsAuthLoading(false);
