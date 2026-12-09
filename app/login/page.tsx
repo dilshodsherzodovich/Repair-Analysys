@@ -14,7 +14,7 @@ import { useEchLogin, useLogin } from "@/api/hooks/use-auth";
 const IS_DEV = process.env.NODE_ENV === "development";
 
 export default function LoginPage() {
-  const [smartDepoUrl, setSmartDepoUrl] = useState("https://test.mydepo.uz/");
+  const [smartDepoUrl, setSmartDepoUrl] = useState("https://mydepo.uz/");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showEchLogin, setShowEchLogin] = useState(false);
