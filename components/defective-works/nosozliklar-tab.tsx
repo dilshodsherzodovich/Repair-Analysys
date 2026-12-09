@@ -26,7 +26,10 @@ import {
 } from "@/api/hooks/use-defective-works";
 import { DefectiveWorkModal } from "@/components/defective-works/defective-work-modal";
 import { useSnackbar } from "@/providers/snackbar-provider";
-import { useGetLocomotives } from "@/api/hooks/use-locomotives";
+import {
+  useSrivLocomotives,
+  locomotiveLabel,
+} from "@/api/hooks/use-sriv-locomotives";
 import { useLocomotiveModels } from "@/api/hooks/use-locomotive-models";
 import { useGetInspectionTypes } from "@/api/hooks/use-inspection-types";
 import { useOrganizations } from "@/api/hooks/use-organizations";
@@ -44,6 +47,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 
 export function NosozliklarTab() {
   const t = useTranslations("NosozliklarTab");
+  const tCommon = useTranslations("Common");
   const { getAllQueryValues } = useFilterParams();
   const {
     q,
@@ -102,8 +106,8 @@ export function NosozliklarTab() {
   ];
 
   // Fetch filter options
-  const { data: locomotivesData, isLoading: isLoadingLocomotives } =
-    useGetLocomotives();
+  const { items: locomotiveItems, isLoading: isLoadingLocomotives } =
+    useSrivLocomotives();
   const { data: inspectionTypesData, isLoading: isLoadingInspectionTypes } =
     useGetInspectionTypes();
   const { data: organizationsData, isLoading: isLoadingOrganizations } =
@@ -411,16 +415,14 @@ export function NosozliklarTab() {
 
   const locomotiveOptions = useMemo(() => {
     const options = [{ value: "", label: t("options.all_locomotives") }];
-    if (locomotivesData && Array.isArray(locomotivesData?.results)) {
-      locomotivesData?.results?.forEach((loc) =>
-        options.push({
-          value: loc.name || "",
-          label: loc.name || loc.model_name || `Lokomotiv ${loc.id}`,
-        }),
-      );
-    }
+    locomotiveItems.forEach((loc) =>
+      options.push({
+        value: loc.name || "",
+        label: locomotiveLabel(loc, tCommon("inactive")),
+      }),
+    );
     return options;
-  }, [locomotivesData, t]);
+  }, [locomotiveItems, t, tCommon]);
 
   const inspectionTypeOptions = useMemo(() => {
     const options = [{ value: "", label: t("options.all_inspection_types") }];
@@ -437,11 +439,11 @@ export function NosozliklarTab() {
 
   const statLocomotiveOptions = useMemo(
     () =>
-      (locomotivesData?.results ?? []).map((loc) => ({
+      locomotiveItems.map((loc) => ({
         value: String(loc.id),
-        label: loc.name || loc.model_name || `Lokomotiv ${loc.id}`,
+        label: locomotiveLabel(loc, tCommon("inactive")),
       })),
-    [locomotivesData],
+    [locomotiveItems, tCommon],
   );
 
   const statInspectionTypeOptions = useMemo(

@@ -20,12 +20,15 @@ import {
   DefectiveWorkCreatePayload,
   DefectiveWorkUpdatePayload,
 } from "@/api/types/defective-works";
-import { useGetLocomotives } from "@/api/hooks/use-locomotives";
+import {
+  useSrivLocomotives,
+  locomotiveLabel,
+  type LocomotiveItem,
+} from "@/api/hooks/use-sriv-locomotives";
 import { useGetInspectionTypes } from "@/api/hooks/use-inspection-types";
 import { useOrganizations } from "@/api/hooks/use-organizations";
 import { useLocomotiveModels } from "@/api/hooks/use-locomotive-models";
 import { useEchRemarkGroups, useRevisionRemarkGroups } from "@/api/hooks/use-defective-works";
-import { LocomotiveData } from "@/api/types/locomotive";
 import { InspectionType } from "@/api/types/inspectionTypes";
 import { useSnackbar } from "@/providers/snackbar-provider";
 import { isEchAccount } from "@/lib/permissions";
@@ -71,6 +74,7 @@ function LocomotiveSelectField({
   name,
   defaultValue,
   locomotives,
+  inactiveLabel,
   isLoading,
   label,
   placeholder,
@@ -82,7 +86,8 @@ function LocomotiveSelectField({
 }: {
   name: string;
   defaultValue?: string;
-  locomotives: LocomotiveData[];
+  locomotives: LocomotiveItem[];
+  inactiveLabel: string;
   isLoading: boolean;
   label: string;
   placeholder: string;
@@ -103,9 +108,9 @@ function LocomotiveSelectField({
     () =>
       locomotives.map((loc) => ({
         value: loc.id.toString(),
-        label: `${loc.name} (${loc.model_name})`,
+        label: locomotiveLabel(loc, inactiveLabel),
       })),
-    [locomotives]
+    [locomotives, inactiveLabel]
   );
 
   return (
@@ -184,6 +189,7 @@ export function DefectiveWorkModal({
   isPending,
 }: DefectiveWorkModalProps) {
   const t = useTranslations("DefectiveWorkModal");
+  const tCommon = useTranslations("Common");
   const [formDefaults, setFormDefaults] = useState<FormData>(INITIAL_FORM_DATA);
   const [formKey, setFormKey] = useState(0);
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -196,8 +202,8 @@ export function DefectiveWorkModal({
   const { showError } = useSnackbar();
   const isEchUser = isEchAccount(useCurrentUser());
 
-  const { data: locomotivesData, isPending: isLoadingLocomotives } =
-    useGetLocomotives(isOpen);
+  const { items: locomotiveItems, isLoading: isLoadingLocomotives } =
+    useSrivLocomotives(isOpen);
 
   // ECH journal: depot (TCh) is required; only electric locos / EMUs allowed
   const { data: depots = [], isPending: isLoadingDepots } = useOrganizations();
@@ -210,13 +216,13 @@ export function DefectiveWorkModal({
     { locomotive_type: "electric_train" },
   );
   const allowedLocomotives = useMemo(() => {
-    const all = locomotivesData?.results ?? [];
+    const all = locomotiveItems;
     if (!isEchUser) return all;
     const ids = new Set(
       [...electricLocoModels, ...electricTrainModels].map((m) => String(m.id)),
     );
-    return all.filter((loc) => ids.has(String(loc.model_id)));
-  }, [locomotivesData, isEchUser, electricLocoModels, electricTrainModels]);
+    return all.filter((loc) => loc.model_id != null && ids.has(loc.model_id));
+  }, [locomotiveItems, isEchUser, electricLocoModels, electricTrainModels]);
 
   const { data: inspectionTypes, isPending: isLoadingInspectionTypes } =
     useGetInspectionTypes(isOpen);
@@ -413,6 +419,7 @@ export function DefectiveWorkModal({
               name="locomotive"
               defaultValue={formDefaults.locomotive}
               locomotives={allowedLocomotives}
+              inactiveLabel={tCommon("inactive")}
               isLoading={isLoadingLocomotives}
               label={t("locomotive")}
               placeholder={t("locomotive_placeholder")}
