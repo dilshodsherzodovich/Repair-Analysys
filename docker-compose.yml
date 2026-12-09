@@ -1,13 +1,10 @@
-name: rpa-test-frontend
-
 services:
-  frontend:
-    image: rpa-test-frontend:latest
+  rpa_frontend:           # Change this for each project (e.g., client-a, client-b)
     build:
       context: .
-    container_name: rpa-test-frontend
+    container_name: rpa_frontend  # Unique name for this container
     restart: always
     ports:
-      - "3104:3000"
+      - "3004:3000"        # Use a different port for each app (3001, 3002, 3003...)
     env_file:
       - .env
