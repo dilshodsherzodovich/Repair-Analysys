@@ -62,7 +62,7 @@ export function Header({
       </div>
       <div className="flex items-center space-x-4">
         {/* The user is gone for a moment while logging out */}
-        {user && <AccountPopover user={user} onLogout={authService.logout} />}
+        {user && <AccountPopover user={user} onLogout={() => authService.logout({ revoke: true })} />}
       </div>
     </header>
   );

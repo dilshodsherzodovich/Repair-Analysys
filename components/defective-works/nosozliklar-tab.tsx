@@ -34,13 +34,13 @@ import { useRevisionStatistics } from "@/api/hooks/use-statistics";
 import { StatsPanel } from "@/components/statistics/stats-panel";
 import type { StatMetric, StatsHook } from "@/components/statistics/stats-panel";
 import { ClipboardCheck, ClipboardX } from "lucide-react";
-import { authService } from "@/api/services/auth.service";
 import { isEchAccount, isEchAdmin } from "@/lib/permissions";
 import { FilterPanel } from "@/ui/filter-bar";
 import { AddButton } from "@/ui/add-button";
 import { ExportActions } from "@/ui/export-actions";
 import { Page } from "@/ui/page";
 import { ListStatsSwitch, useListStatsView } from "@/ui/view-switch";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export function NosozliklarTab() {
   const t = useTranslations("NosozliklarTab");
@@ -63,7 +63,7 @@ export function NosozliklarTab() {
     end_date,
   } = getAllQueryValues();
   const { showSuccess, showError } = useSnackbar();
-  const currentUser = authService.getUser();
+  const currentUser = useCurrentUser();
   const isEchUser = isEchAccount(currentUser);
   const canFilterEchOrg = isEchUser && (isEchAdmin(currentUser) || currentUser?.role === "admin");
   const [isExporting, setIsExporting] = useState(false);

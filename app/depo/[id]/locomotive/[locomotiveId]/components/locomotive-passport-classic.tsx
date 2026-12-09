@@ -16,14 +16,13 @@ import { Button } from "@/ui/button";
 import { useGetLocomotiveDetail } from "@/api/hooks/use-locomotives";
 import { Loader2, Save, X, ArrowLeft, ExternalLink } from "lucide-react";
 import { hasPermission } from "@/lib/permissions";
-import { UserData } from "@/api/types/auth";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card } from "@/ui/card";
 import { useComponents, useBulkUpdateComponentValues } from "@/api/hooks/use-component";
 import { useSnackbar } from "@/providers/snackbar-provider";
 import { ComponentValue } from "@/api/types/component";
 import { exportLocomotivePassportPDF } from "@/lib/pdf-export";
 import { Tabs, TabsList, TabsTrigger } from "@/ui/tabs";
-import { authService } from "@/api/services/auth.service";
 import { PageHeader } from "@/ui/page-header";
 import { ExportActions } from "@/ui/export-actions";
 
@@ -76,7 +75,7 @@ export default function LocomotivePassportClassic({
   const [componentFormValues, setComponentFormValues] =
     useState<ComponentValueFormState>({});
   const [isEditing, setIsEditing] = useState(isEditMode);
-  const [user, setUser] = useState<UserData | null>(null);
+  const user = useCurrentUser();
   const [hasInitializedComponents, setHasInitializedComponents] =
     useState(false);
   const [hasShownSuccessToast, setHasShownSuccessToast] = useState(false);
@@ -114,10 +113,6 @@ export default function LocomotivePassportClassic({
     },
     []
   );
-
-  useEffect(() => {
-    setUser(authService.getUser());
-  }, []);
 
   // Set active section when locomotive detail is loaded
   useEffect(() => {

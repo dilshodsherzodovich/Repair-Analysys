@@ -29,11 +29,11 @@ import {
 import { useSnackbar } from "@/providers/snackbar-provider";
 import { canAccessSection } from "@/lib/permissions";
 import UnauthorizedPage from "@/app/unauthorized/page";
-import { authService } from "@/api/services/auth.service";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { AddButton } from "@/ui/add-button";
 import { ExportActions } from "@/ui/export-actions";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function DutyUzelPage() {
   const t = useTranslations("DutyUzelPage");
@@ -42,8 +42,7 @@ export default function DutyUzelPage() {
   const { updateQuery } = useFilterParams();
   const { showSuccess, showError } = useSnackbar();
 
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "duty_uzel")) {
     return <UnauthorizedPage />;
   }

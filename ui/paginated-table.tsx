@@ -20,7 +20,7 @@ import { ConfirmationDialog } from "./confirmation-dialog";
 import { PermissionGuard } from "@/components/permission-guard";
 import { Permission, hasPermission } from "@/lib/permissions";
 import { useTranslations } from "next-intl";
-import { authService } from "@/api/services/auth.service";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export interface TableColumn<T = any> {
   key: string;
@@ -884,6 +884,7 @@ function ActionsDropdown<T>({
 }) {
     // All hooks must be called unconditionally at the top
   const [isOpen, setIsOpen] = React.useState(false);
+  const user = useCurrentUser();
 
   const closeMenu = React.useCallback(() => {
     setIsOpen(false);
@@ -913,7 +914,6 @@ function ActionsDropdown<T>({
     return extraActions.filter((action) => {
       // Check permission
       if (action.permission) {
-        const user = authService.getUser();
         if (!hasPermission(user, action.permission)) {
           return false;
         }
@@ -924,7 +924,7 @@ function ActionsDropdown<T>({
       }
       return true;
     });
-  }, [extraActions, row]);
+  }, [extraActions, row, user]);
 
   const hasActions =
     onEdit || onDelete || (extraActions && extraActions.length > 0);
@@ -936,17 +936,11 @@ function ActionsDropdown<T>({
   const canEdit =
     onEdit &&
     (!editPermission ||
-      hasPermission(
-        authService.getUser(),
-        editPermission
-      ));
+      hasPermission(user, editPermission));
   const canDelete =
     onDelete &&
     (!deletePermission ||
-      hasPermission(
-        authService.getUser(),
-        deletePermission
-      ));
+      hasPermission(user, deletePermission));
 
   const totalActions =
     (canEdit ? 1 : 0) + (canDelete ? 1 : 0) + filteredExtraActions.length;

@@ -18,8 +18,8 @@ import type { RecoveryDelay } from "@/api/types/recovery";
 import { RECOVERY_STAGE_VALUES } from "@/api/types/recovery";
 import type { DelayStage } from "@/api/types/delays";
 import { RecoveryCulpritsModal } from "@/components/recovery/recovery-culprits-modal";
-import { authService } from "@/api/services/auth.service";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { formatMoney } from "@/lib/format";
 function formatAmount(amount: string | number): string {
@@ -43,7 +43,7 @@ export default function RecoveryPage() {
     end_date,
   } = getAllQueryValues();
 
-  const currentUser = authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "recovery")) {
     return <UnauthorizedPage />;
   }

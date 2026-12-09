@@ -20,7 +20,7 @@ import { FileUpload } from "@/ui/file-upload";
 import { DatePicker } from "@/ui/date-picker";
 import { useOrganizations } from "@/api/hooks/use-organizations";
 import { hasPermission } from "@/lib/permissions";
-import { authService } from "@/api/services/auth.service";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { Field, FieldGrid } from "@/ui/field";
 interface OrderModalProps {
@@ -111,7 +111,7 @@ export function OrderModal({
     useSrivLocomotiveOptions(tc("inactive"), isOpen);
 
   // Check if user has choose_organization permission
-  const user = authService.getUser();
+  const user = useCurrentUser();
   const canChooseOrganization = hasPermission(user, "choose_organization");
 
   // Fetch organizations if user has permission

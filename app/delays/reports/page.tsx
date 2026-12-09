@@ -19,10 +19,10 @@ import { DelayReportsFilters } from "@/components/delays/delay-reports-filters";
 import { DelayReportsTableByDelayType } from "@/components/delays/delay-reports-table-by-delay-type";
 import { DelayReportsTableFreight } from "@/components/delays/delay-reports-table-freight";
 import { useTranslations } from "next-intl";
-import { authService } from "@/api/services/auth.service";
 import { ExportActions } from "@/ui/export-actions";
 import { SegmentedTabs } from "@/ui/segmented-tabs";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function DelayReportsPage() {
   const t = useTranslations("DelayReportsPage");
@@ -38,7 +38,7 @@ export default function DelayReportsPage() {
   // Get active service type (default to "passenger")
   const activeServiceType = serviceTypeParam || "passenger";
 
-  const currentUser = authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "delays-reports")) {
     return <UnauthorizedPage />;
   }

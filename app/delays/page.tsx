@@ -57,11 +57,11 @@ import {
   Info,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { authService } from "@/api/services/auth.service";
 import { Button } from "@/ui/button";
 import { AddButton } from "@/ui/add-button";
 import { ExportActions } from "@/ui/export-actions";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { formatNumber } from "@/lib/format";
 // Stages that still have a "next" awaited step (terminal stages excluded)
@@ -95,7 +95,7 @@ export default function DelaysPage() {
   } = getAllQueryValues();
   const { showSuccess, showError } = useSnackbar();
 
-  const currentUser = authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "delays")) {
     return <UnauthorizedPage />;
   }

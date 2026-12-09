@@ -18,7 +18,7 @@ export function useDriverInfo(
 ) {
   return useQuery<DriverInfoApiResponse>({
     queryKey: ["emm-driver-info", locomotiveNumber, modelId],
-    queryFn: async () => getDriverInfo(locomotiveNumber!, modelId!),
+    queryFn: () => getDriverInfo(locomotiveNumber!, modelId!),
     enabled: enabled && !!locomotiveNumber && !!modelId,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -31,7 +31,7 @@ export function useDriverInfo(
 export function useLocomotiveLocation(imei?: string, enabled: boolean = true) {
   return useQuery<LocationRecord | null>({
     queryKey: ["emm-location-latest", imei],
-    queryFn: async () => getLatestLocation(imei!),
+    queryFn: () => getLatestLocation(imei!),
     enabled: enabled && !!imei,
     staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
@@ -50,7 +50,7 @@ export function useLocomotiveLocationHistory(
 ) {
   return useQuery<LocationRecord[]>({
     queryKey: ["emm-location-history", imei],
-    queryFn: async () => getLocationHistory(imei!),
+    queryFn: () => getLocationHistory(imei!),
     enabled: enabled && !!imei,
     staleTime: 60 * 1000,
     gcTime: 5 * 60 * 1000,

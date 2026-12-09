@@ -12,7 +12,6 @@ import { ConfirmationDialog } from "@/ui/confirmation-dialog";
 import { EmptyState, LoadingState } from "@/ui/empty-state";
 import { useSnackbar } from "@/providers/snackbar-provider";
 import { canAccessSection, hasPermission } from "@/lib/permissions";
-import { authService } from "@/api/services/auth.service";
 
 import { useGetLocomotiveDetail } from "@/api/hooks/use-locomotives";
 import { useInspectionTypes } from "@/api/hooks/use-inspection";
@@ -29,6 +28,7 @@ import { Tu152JournalModal } from "../components/tu152-journal-modal";
 import { RailwayStamp } from "../components/railway-stamp";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 type TabKey = "energy" | "fire" | "camera" | "stamp" | "revision";
 
@@ -75,7 +75,7 @@ export default function Tu152LocomotiveHandbookPage() {
   const params = useParams();
   const { showSuccess, showError } = useSnackbar();
 
-  const currentUser = authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "tu152-journal")) {
     return <UnauthorizedPage />;
   }

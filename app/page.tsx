@@ -31,20 +31,19 @@ import { canAccessSection } from "@/lib/permissions";
 import UnauthorizedPage from "./unauthorized/page";
 import type { FiltersQuery } from "@/ui/filters";
 import { exportPantographExcel } from "@/api/services/pantograph.service";
-import { authService } from "@/api/services/auth.service";
 import { format } from "date-fns";
 import { FileSpreadsheet } from "lucide-react";
 import { AddButton } from "@/ui/add-button";
 import { ExportActions } from "@/ui/export-actions";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { formatDate as formatDateShared, formatNumber } from "@/lib/format";
 export default function PantografPage() {
   const t = useTranslations("PantographPage");
   const { updateQuery, getAllQueryValues, getQueryValue } = useFilterParams();
 
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "pantograf")) {
     return <UnauthorizedPage />;
   }
@@ -156,10 +155,10 @@ export default function PantografPage() {
   const handleExport = useCallback(async () => {
     setIsExporting(true);
     try {
-      const user = authService.getUser();
       const blob = await exportPantographExcel({
         locomotive: locomotive || undefined,
-        organization: organization || user?.branch?.organization?.id || undefined,
+        organization:
+          organization || currentUser?.branch?.organization?.id || undefined,
         department: department || undefined,
       });
       const url = URL.createObjectURL(blob);
@@ -175,7 +174,7 @@ export default function PantografPage() {
     } finally {
       setIsExporting(false);
     }
-  }, [locomotive, organization, department, showError, t]);
+  }, [locomotive, organization, department, currentUser, showError, t]);
 
   const handleEdit = (row: PantographJournalEntry) => {
     setSelectedEntry(row);

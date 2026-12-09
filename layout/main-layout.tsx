@@ -6,7 +6,6 @@ import { motion } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { Header } from "./header";
 import { Sidebar } from "./sidebar";
-import { authService } from "@/api/services/auth.service";
 import {
   Sheet,
   SheetContent,
@@ -14,6 +13,7 @@ import {
   SheetDescription,
 } from "@/ui/sheet";
 import { useTranslations } from "next-intl";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -23,7 +23,7 @@ const SIDEBAR_WIDTH_EXPANDED = 280;
 const SIDEBAR_WIDTH_COLLAPSED = 72;
 
 export function MainLayout({ children }: MainLayoutProps) {
-  const user = authService.getUser();
+  const user = useCurrentUser();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const pathname = usePathname();

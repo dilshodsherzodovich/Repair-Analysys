@@ -17,8 +17,8 @@ import UnauthorizedPage from "../unauthorized/page";
 import type { UserData } from "@/api/types/auth";
 import { PaginationEllipsis, PaginationLink, PaginationNext, PaginationPrevious } from "@/ui/pagination";
 import { Badge } from "@/ui/badge";
-import { authService } from "@/api/services/auth.service";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { EmptyState, TableStateRow } from "@/ui/empty-state";
 type TabValue = "current" | "archive";
@@ -55,8 +55,7 @@ function getLocationDisplay(item: ReserveItem): string {
 }
 
 export default function RezervPage() {
-  const currentUser: UserData | null =
-    authService.getUser();
+  const currentUser: UserData | null = useCurrentUser();
 
   if (!currentUser || !canAccessSection(currentUser, "inspections")) {
     return <UnauthorizedPage />;

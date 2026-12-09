@@ -22,7 +22,6 @@ import { canAccessSection } from "@/lib/permissions";
 import UnauthorizedPage from "../unauthorized/page";
 import { truncateFilename } from "@/utils/format-filename";
 import { exportOrdersExcel } from "@/api/services/orders.service";
-import { authService } from "@/api/services/auth.service";
 import { format } from "date-fns";
 import {
   locomotiveLabel,
@@ -36,6 +35,7 @@ import { ConfirmationDialog } from "@/ui/confirmation-dialog";
 import { AddButton } from "@/ui/add-button";
 import { ExportActions } from "@/ui/export-actions";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { formatDateTime, formatNumber } from "@/lib/format";
 export default function OrdersPage() {
@@ -101,8 +101,7 @@ export default function OrdersPage() {
   const { items: locomotiveItems, isLoading: isLoadingLocomotives } =
     useSrivLocomotives();
 
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "orders")) {
     return <UnauthorizedPage />;
   }
@@ -186,14 +185,13 @@ export default function OrdersPage() {
   const handleExport = useCallback(async () => {
     setIsExporting(true);
     try {
-      const user = authService.getUser();
       const blob = await exportOrdersExcel({
         type_of_journal: type_of_journal || undefined,
         locomotive: locomotive || undefined,
         date: date || undefined,
         organization: canChooseOrganization
           ? organization || undefined
-          : user?.branch?.organization?.id || undefined,
+          : currentUser?.branch?.organization?.id || undefined,
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -208,7 +206,7 @@ export default function OrdersPage() {
     } finally {
       setIsExporting(false);
     }
-  }, [type_of_journal, locomotive, date, organization, canChooseOrganization, showError, t]);
+  }, [type_of_journal, locomotive, date, organization, canChooseOrganization, currentUser, showError, t]);
 
   const handleEdit = (row: OrderData) => {
     setSelectedOrder(row);

@@ -2,15 +2,14 @@
 
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { Pencil, Eye } from "lucide-react";
 import { useGetLocomotiveModels, useGetLocomotives } from "@/api/hooks/use-locomotives";
 import { hasPermission } from "@/lib/permissions";
-import { UserData } from "@/api/types/auth";
 import { LocomotiveModelData } from "@/api/types/locomotive";
-import { authService } from "@/api/services/auth.service";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { Button } from "@/ui/button";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { Skeleton } from "@/ui/skeleton";
 const actionButtons = [
@@ -56,13 +55,9 @@ export default function LocomotivesTable() {
     [locomotiveModelsData],
   );
 
-  const [user, setUser] = useState<UserData | null>(null);
+  const user = useCurrentUser();
   const locomotives = data?.results ?? [];
   const showEmpty = !isPending && locomotives.length === 0;
-
-  useEffect(() => {
-    setUser(authService.getUser());
-  }, []);
 
   const canViewPassport = hasPermission(user, "view_locomotive_passport");
   const canEditPassport = hasPermission(user, "edit_locomotive_passport");

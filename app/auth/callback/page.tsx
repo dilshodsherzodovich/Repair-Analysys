@@ -2,14 +2,16 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { authService } from "@/api/services/auth.service";
-import { storeAuth } from "@/api/hooks/use-auth";
+import { loadMe, storeAuth } from "@/api/hooks/use-auth";
 import { Button } from "@/ui/button";
 
 import { LoadingScreen } from "@/ui/empty-state";
 function AuthCallbackInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const called = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [unauthorized, setUnauthorized] = useState<string | null>(null);
@@ -30,9 +32,13 @@ function AuthCallbackInner() {
       authService
         .oauthCallback(code, state)
         .then((data) => {
+          // Keep only the tokens; route on the server's /me, not the JSON.
           storeAuth(data);
-          const role = data.role?.toLowerCase() || "";
-          const orgId = data.branch?.organization?.id;
+          return loadMe(queryClient);
+        })
+        .then((user) => {
+          const role = user.role?.toLowerCase() || "";
+          const orgId = user.branch?.organization?.id;
 
           if (role === "sriv_moderator" || role === "sriv_admin") {
             router.replace("/delays");
@@ -62,7 +68,7 @@ function AuthCallbackInner() {
     };
 
     attempt(2);
-  }, [searchParams, router]);
+  }, [searchParams, router, queryClient]);
 
   if (unauthorized) {
     return (
@@ -88,7 +94,7 @@ function AuthCallbackInner() {
           </h2>
           <p className="text-muted-foreground mb-6">{unauthorized}</p>
           <Button size="lg" className="w-full"
-            onClick={() => authService.logout()}
+            onClick={() => authService.logout({ revoke: true })}
           >
             Boshqa hisob bilan kirish
           </Button>

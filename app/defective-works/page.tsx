@@ -9,16 +9,15 @@ import { canAccessSection, isEchAccount } from "@/lib/permissions";
 import UnauthorizedPage from "../unauthorized/page";
 import { NosozliklarTab } from "@/components/defective-works/nosozliklar-tab";
 import { TU152Tab } from "@/components/defective-works/tu152-tab";
-import { authService } from "@/api/services/auth.service";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function DefectiveWorksPage() {
   const t = useTranslations("DefectiveWorksPage");
   const { getAllQueryValues, updateQuery } = useFilterParams();
   const { mainTab } = getAllQueryValues();
 
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "defective-works")) {
     return <UnauthorizedPage />;
   }

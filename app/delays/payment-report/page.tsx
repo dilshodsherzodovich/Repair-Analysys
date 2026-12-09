@@ -8,14 +8,13 @@ import {
   SrivPaymentFilters,
   SrivPaymentReport,
 } from "@/components/delays/sriv-payment-report";
-import { authService } from "@/api/services/auth.service";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function SrivPaymentReportPage() {
   const t = useTranslations("SrivPaymentReportPage");
 
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "sriv-payment-report")) {
     return <UnauthorizedPage />;
   }

@@ -11,14 +11,15 @@ import { useFilterParams } from "@/lib/hooks/useFilterParams";
 
 import { Users, FileText, Clock, CheckCircle, ChevronDown, ChevronRight } from "lucide-react";
 import { formatDate } from "@/lib/utils";
-import { authService, getEmmDepoId } from "@/api/services/auth.service";
+import { getRespOrganizations } from "@/lib/tu137-filters";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
 import { ExportActions } from "@/ui/export-actions";
 import PageFilters from "@/ui/filters";
 import { Repeat } from "lucide-react";
-import { getRespOrganizations } from "@/lib/tu137-filters";
 import { Page } from "@/ui/page";
 import { StatCard, StatGrid } from "@/ui/stat-card";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { getEmmDepoId } from "@/api/services/auth.service";
 
 import { LoadingState, EmptyState, TableStateRow, ErrorState } from "@/ui/empty-state";
 const getProgressBgColor = (percent: number) => {
@@ -54,8 +55,7 @@ export default function Tu137ReportsPage() {
   const [expandedRepeat, setExpandedRepeat] = useState<string | null>(null);
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
 
   const pDepoId = getEmmDepoId(currentUser);
 

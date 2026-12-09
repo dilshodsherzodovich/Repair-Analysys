@@ -1,33 +1,61 @@
 "use client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { authService } from "../services/auth.service";
 import { LoginCredentials, LoginResponse, UserData } from "../types/auth";
 import { queryKeys } from "../querykey";
 import { isEchAccount } from "@/lib/permissions";
 
+/** Persist only the session tokens from a login/hand-off response. */
 export function storeAuth(data: LoginResponse): void {
-  const { access, refresh, ...userData } = data;
+  const { access, refresh } = data;
   const expiryDate = authService.getTokenExpiry(access);
-  authService.storeAuth(access, refresh, userData as UserData, expiryDate?.toISOString());
+  authService.storeAuth(access, refresh, expiryDate?.toISOString());
 }
 
 /**
- * The signed-in user from `/account/auth/me/`. Also fills `authService`'s
- * in-memory user so code outside React can read it synchronously.
+ * `/account/auth/me/`, also kept as `authService`'s in-memory user so code
+ * outside React can read it synchronously. The only place that user is set.
  */
-export function useMe(enabled = true) {
+async function fetchMe(): Promise<UserData> {
+  const user = await authService.getMe();
+  authService.setUser(user);
+  return user;
+}
+
+/**
+ * Fetch the current user from the server (`/account/auth/me/`) into the
+ * `useMe` cache, bypassing anything cached for a previous session. Call after
+ * storing new tokens; route on the returned user, never on the login JSON.
+ */
+export async function loadMe(queryClient: QueryClient): Promise<UserData> {
+  // Drop any in-flight request made with the previous token.
+  await queryClient.cancelQueries({ queryKey: [queryKeys.auth.me] });
+  return queryClient.fetchQuery({
+    queryKey: [queryKeys.auth.me],
+    queryFn: fetchMe,
+    staleTime: 0,
+  });
+}
+
+/**
+ * The current user (identity, role, organization, branch) as returned by the
+ * server. Single source of truth for every UI/role decision; kept in memory
+ * only. Disabled while there is no access token.
+ */
+export function useMe(options?: { enabled?: boolean }) {
+  const hasToken =
+    typeof window !== "undefined" && !!authService.getToken();
+
   return useQuery({
     queryKey: [queryKeys.auth.me],
-    queryFn: async () => {
-      const user = await authService.getMe();
-      authService.setUser(user);
-      return user;
-    },
-    enabled,
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-    refetchOnWindowFocus: false,
+    queryFn: fetchMe,
+    enabled: hasToken && (options?.enabled ?? true),
   });
 }
 
@@ -39,30 +67,18 @@ export function useLogin() {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: (credentials: LoginCredentials) =>
-      authService.login(credentials),
-    onSuccess: (data) => {
-      // Extract user data from response (user data is at root level now)
-      // Since LoginResponse extends UserData, we can destructure it
-      const { access, refresh, ...userData } = data;
-
-      // Get token expiry from JWT
-      const expiryDate = authService.getTokenExpiry(access);
-
-      // Store tokens and user data
-      authService.storeAuth(
-        access,
-        refresh,
-        userData,
-        expiryDate?.toISOString()
-      );
-
+    mutationFn: async (credentials: LoginCredentials) => {
+      // Store the tokens, then take the user from the server.
+      storeAuth(await authService.login(credentials));
+      return loadMe(queryClient);
+    },
+    onSuccess: (user) => {
       // Invalidate auth queries
       queryClient.invalidateQueries({ queryKey: [queryKeys.auth.login] });
 
       // Redirect based on user role (case-insensitive)
-      const roleLower = userData.role?.toLowerCase() || "";
-      if (isEchAccount(userData)) {
+      const roleLower = user.role?.toLowerCase() || "";
+      if (isEchAccount(user)) {
         router.push("/defective-works");
       } else if (roleLower === "observer") {
         router.push("/bulletins");
@@ -85,14 +101,16 @@ export function useEchLogin() {
   return useMutation({
     mutationFn: async (credentials: LoginCredentials) => {
       const data = await authService.login(credentials);
-      const { access: _access, refresh: _refresh, ...userData } = data;
-      if (!isEchAccount(userData as UserData)) {
+      const user = await authService.getMe(data.access);
+      if (!isEchAccount(user)) {
         throw new Error("Bu hisob ECH foydalanuvchisi emas");
       }
-      return data;
+      return { data, user };
     },
-    onSuccess: (data) => {
+    onSuccess: ({ data, user }) => {
       storeAuth(data);
+      authService.setUser(user);
+      queryClient.setQueryData([queryKeys.auth.me], user);
       queryClient.invalidateQueries({ queryKey: [queryKeys.auth.login] });
       router.replace("/defective-works");
     },
@@ -103,17 +121,18 @@ export function useSsoCallback() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  return useMutation<LoginResponse, Error, { code: string; state?: string }>({
-    mutationFn: ({ code, state }) => authService.oauthCallback(code, state),
-    onSuccess: (data: LoginResponse) => {
-      storeAuth(data);
+  return useMutation<UserData, Error, { code: string; state?: string }>({
+    mutationFn: async ({ code, state }) => {
+      storeAuth(await authService.oauthCallback(code, state));
+      return loadMe(queryClient);
+    },
+    onSuccess: (user: UserData) => {
       queryClient.invalidateQueries({ queryKey: [queryKeys.auth.login] });
 
-      const { access, refresh, ...userData } = data;
-      const role = (userData as UserData).role?.toLowerCase() || "";
-      const orgId = (userData as UserData).branch?.organization?.id;
+      const role = user.role?.toLowerCase() || "";
+      const orgId = user.branch?.organization?.id;
 
-      if (isEchAccount(userData as UserData)) {
+      if (isEchAccount(user)) {
         router.replace("/defective-works");
       } else if (role === "sriv_moderator" || role === "sriv_admin") {
         router.replace("/delays");
@@ -136,10 +155,7 @@ export function useLogout() {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: () => {
-      authService.logout();
-      return Promise.resolve();
-    },
+    mutationFn: () => authService.logout({ revoke: true }),
     onSuccess: () => {
       // Clear all queries
       queryClient.clear();

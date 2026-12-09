@@ -9,7 +9,7 @@ import {
 } from "@/lib/permissions";
 import { ShieldX } from "lucide-react";
 import { Alert, AlertDescription } from "@/ui/alert";
-import { authService } from "@/api/services/auth.service";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 interface PermissionGuardProps {
   children: React.ReactNode;
@@ -28,7 +28,7 @@ export function PermissionGuard({
   fallback = null,
   showError = false,
 }: PermissionGuardProps) {
-  const user = authService.getUser();
+  const user = useCurrentUser();
 
   let hasAccess = false;
 

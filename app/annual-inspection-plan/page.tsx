@@ -2,8 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Pencil, Table2 } from "lucide-react";
-import { authService } from "@/api/services/auth.service";
+import { CalendarRange, Download, Loader2, Pencil, Table2 } from "lucide-react";
 import { useOrganizations } from "@/api/hooks/use-organizations";
 import { useGetInspectionTypes } from "@/api/hooks/use-inspection-types";
 import { useLocomotiveModels } from "@/api/hooks/use-locomotive-models";
@@ -21,12 +20,13 @@ import { ExportActions } from "@/ui/export-actions";
 import { FilterBar, FilterField, FilterReset } from "@/ui/filter-bar";
 import { SearchableSelect } from "@/ui/select";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { LoadingState } from "@/ui/empty-state";
 const ALL = "0";
 
 export default function AnnualInspectionPlanPage() {
-  const user = authService.getUser();
+  const user = useCurrentUser();
   const isAdmin = user?.role === "admin";
 
   const { data: orgsRaw } = useOrganizations({ no_page: true });

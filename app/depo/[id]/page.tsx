@@ -7,13 +7,12 @@ import PageFilters from "@/ui/filters";
 import { PageHeader } from "@/ui/page-header";
 import { canAccessSection } from "@/lib/permissions";
 import UnauthorizedPage from "@/app/unauthorized/page";
-import { authService } from "@/api/services/auth.service";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { Page } from "@/ui/page";
 
 export default function DepoLocomotives() {
   const t = useTranslations("DepoPage");
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "depo")) {
     return <UnauthorizedPage />;
   }

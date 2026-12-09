@@ -31,6 +31,7 @@ import { DateRangeField } from "@/ui/date-range-field";
 import { FilterBar, FilterField, FilterReset } from "@/ui/filter-bar";
 import { Page } from "@/ui/page";
 import { StatCard, type StatTone } from "@/ui/stat-card";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { EmptyState, TableStateRow, ErrorState } from "@/ui/empty-state";
 import { formatNumber } from "@/lib/format";
@@ -103,8 +104,7 @@ export function SrivPaymentReport() {
     useOrganizations();
 
   // sriv_moderator is pinned to its own depo (the backend scopes it too).
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
   const scopedOrgId =
     currentUser?.role === "sriv_moderator"
       ? currentUser?.branch?.organization?.id

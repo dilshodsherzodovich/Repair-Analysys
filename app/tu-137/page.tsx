@@ -11,13 +11,14 @@ import { formatDate } from "@/lib/utils";
 import { PaginatedTable, TableColumn } from "@/ui/paginated-table";
 import { Tu137Record } from "@/api/types/tu137";
 import { useFilterParams } from "@/lib/hooks/useFilterParams";
-import { authService, getEmmDepoId } from "@/api/services/auth.service";
+import { getRespOrganizations } from "@/lib/tu137-filters";
 import { SegmentedTabs } from "@/ui/segmented-tabs";
 import { ExportActions } from "@/ui/export-actions";
 import { Page } from "@/ui/page";
 import PageFilters from "@/ui/filters";
 import { Repeat } from "lucide-react";
-import { getRespOrganizations } from "@/lib/tu137-filters";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { getEmmDepoId } from "@/api/services/auth.service";
 
 import { LoadingState, ErrorState } from "@/ui/empty-state";
 const PAGE_SIZE = 20;
@@ -36,8 +37,7 @@ export default function Tu137Page() {
   const tab = (getQueryValue("tab") || "in_progress") as Tab;
   const page = Math.max(1, parseInt(getQueryValue("page") || "1"));
 
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
 
   const pDepoId = getEmmDepoId(currentUser);
 

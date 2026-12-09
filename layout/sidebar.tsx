@@ -9,12 +9,12 @@ import { cn } from "@/lib/utils";
 import { canAccessSection } from "@/lib/permissions";
 import { Button } from "@/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
-import { authService } from "@/api/services/auth.service";
 import { useTranslations } from "next-intl";
 import { useOrganizations } from "@/api/hooks/use-organizations";
 import type { UserData } from "@/api/types/auth";
 import type { Organization } from "@/api/types/organizations";
 import { PAGE_ICONS, REPORTS_GROUP_ICON } from "@/lib/page-icons";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 interface NavChild {
   name: string;
@@ -63,7 +63,7 @@ export function Sidebar({ isCollapsed }: SidebarProps) {
   const router = useRouter();
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
-  const user = authService.getUser();
+  const user = useCurrentUser();
   const { data: organizationsData } = useOrganizations(
     user ? { no_page: true } : undefined,
   );

@@ -13,10 +13,10 @@ import { canAccessSection } from "@/lib/permissions";
 import UnauthorizedPage from "@/app/unauthorized/page";
 import { exportComponentGroupDetailsExcel } from "@/utils/duty-uzel-excel-export";
 import { ComponentGroupComponents } from "../../components/component-group-components";
-import { authService } from "@/api/services/auth.service";
 import { Alert, AlertDescription } from "@/ui/alert";
 import { ExportActions } from "@/ui/export-actions";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 /** One component group on its own page — opened from the group view's list. */
 export default function DutyUzelGroupPage() {
@@ -25,8 +25,7 @@ export default function DutyUzelGroupPage() {
   const searchParams = useSearchParams();
   const { showError } = useSnackbar();
 
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "duty_uzel")) {
     return <UnauthorizedPage />;
   }

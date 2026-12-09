@@ -7,9 +7,9 @@ import { useOrganizations } from "@/api/hooks/use-organizations";
 import { MultiSelect } from "@/ui/multi-select";
 import { SearchableSelect } from "@/ui/select";
 import { format, subDays, startOfMonth, endOfDay } from "date-fns";
-import { authService } from "@/api/services/auth.service";
 import { DateRangeField } from "@/ui/date-range-field";
 import { FilterBar, FilterField, FilterReset } from "@/ui/filter-bar";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 /** The delay reports FilterBar: period, year / month presets and organizations. */
 export function DelayReportsFilters() {
@@ -19,8 +19,7 @@ export function DelayReportsFilters() {
 
   // sriv_moderator only ever sees its own depo — the backend scopes the
   // response, so there is nothing to choose.
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
   const isOrgScoped = currentUser?.role === "sriv_moderator";
   const {
     start_date,

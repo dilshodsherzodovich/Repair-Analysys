@@ -1,13 +1,13 @@
 "use client";
 
 import { useMe } from "@/api/hooks/use-auth";
-import { authService } from "@/api/services/auth.service";
+import type { UserData } from "@/api/types/auth";
 
 /**
- * Current user from `/account/auth/me/`, like dejurniy. `AuthGuard` loads it
- * before pages render, so the in-memory copy covers the first render.
+ * Current user as returned by the server (`/account/auth/me/`), or null while
+ * it is not loaded. `AuthGuard` only renders protected pages once it is, so
+ * pages can rely on it synchronously. Never read the user from storage.
  */
-export function useCurrentUser() {
-  const { data } = useMe(authService.isAuthenticated());
-  return data ?? authService.getUser();
+export function useCurrentUser(): UserData | null {
+  return useMe().data ?? null;
 }

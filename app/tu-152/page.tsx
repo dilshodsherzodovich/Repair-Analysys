@@ -12,11 +12,11 @@ import { DefectiveWorkEntry } from "@/api/types/defective-works";
 import tu152Data from "@/data/tu-152.json";
 import { FileText, CheckCircle, XCircle, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { authService } from "@/api/services/auth.service";
 import { CardButton } from "@/ui/card-button";
 import { Chip } from "@/ui/chip";
 import { Page } from "@/ui/page";
 import { StatCard, StatGrid } from "@/ui/stat-card";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { formatNumber } from "@/lib/format";
 import { LoadingState } from "@/ui/empty-state";
@@ -106,8 +106,7 @@ export default function Tu152Page() {
   const t = useTranslations("Tu152Page");
   const { getQueryValue, updateQuery } = useFilterParams();
 
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
 
   if (!currentUser || !canAccessSection(currentUser, "tu-152")) {
     return <UnauthorizedPage />;

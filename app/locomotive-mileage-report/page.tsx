@@ -19,10 +19,10 @@ import { BaselineModal } from "./baseline-modal";
 import { TotalMileageBaselineModal } from "./total-mileage-baseline-modal";
 import { txk13ReportService } from "@/api/services/txk13-report.service";
 import { Txk13Filters } from "./txk13-filters";
-import { authService } from "@/api/services/auth.service";
 import { Input } from "@/ui/input";
 import { ExportActions } from "@/ui/export-actions";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { EmptyState, TableStateRow } from "@/ui/empty-state";
 import { formatNumber } from "@/lib/format";
@@ -160,8 +160,7 @@ export default function LocomotiveMileageReportPage() {
   const t = useTranslations("LocomotiveMileageReportPage");
   const { updateQuery, getQueryValue } = useFilterParams();
 
-  const currentUser: UserData | null =
-    authService.getUser();
+  const currentUser: UserData | null = useCurrentUser();
 
   if (!currentUser || !canAccessSection(currentUser, "inspections")) {
     return <UnauthorizedPage />;

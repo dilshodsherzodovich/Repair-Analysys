@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
+import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/ui/card";
@@ -15,16 +16,35 @@ import {
   SearchableSelect,
 } from "@/ui/select";
 import { useSnackbar } from "@/providers/snackbar-provider";
-import { useGetLocomotives } from "@/api/hooks/use-locomotives";
-import { useOrganizations } from "@/api/hooks/use-organizations";
-import { useRevisionRemarkGroups } from "@/api/hooks/use-defective-works";
-import { defectiveWorksService } from "@/api/services/defective-works.service";
-import type { DefectiveWorkCreatePayload } from "@/api/types/defective-works";
+import type {
+  DefectiveWorkCreatePayload,
+  RevisionRemarkGroup,
+} from "@/api/types/defective-works";
+import type { Organization } from "@/api/types/organizations";
+import type { SortedLocomotiveData } from "@/api/types/locomotive";
+import type { PaginatedData } from "@/api/types/general";
 import { XIcon } from "lucide-react";
 import { DateTimePicker } from "@/ui/datetime-picker";
 
 import { Field } from "@/ui/field";
 import { LoadingScreen } from "@/ui/empty-state";
+
+/** GET one reference list from this app's server route (no credentials in the browser). */
+async function fetchDefectReport<T>(
+  resource: string,
+  params?: Record<string, string>
+): Promise<T> {
+  const query = new URLSearchParams({ resource, ...params });
+  const response = await fetch(`/api/defect-report?${query.toString()}`, {
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.detail || response.statusText);
+  }
+  return response.json();
+}
+
 interface IssueWithDate {
   text: string;
   date: Date | undefined;
@@ -45,11 +65,6 @@ export default function PublicDefectiveWorkCreatePage() {
     undefined
   );
   const [isPending, setIsPending] = useState(false);
-  const [isAuthLoading, setIsAuthLoading] = useState(true);
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [temporaryToken, setTemporaryToken] = useState<string | undefined>(
-    undefined
-  );
   const [selectedLocomotive, setSelectedLocomotive] = useState("");
   const [selectedOrganization, setSelectedOrganization] = useState("");
   const [selectedGroup, setSelectedGroup] = useState("");
@@ -58,75 +73,45 @@ export default function PublicDefectiveWorkCreatePage() {
   const locomotiveInputRef = useRef<HTMLInputElement | null>(null);
   const { showSuccess, showError } = useSnackbar();
 
-  // Perform login on mount
-  useEffect(() => {
-    const performLogin = async () => {
-      setIsAuthLoading(true);
-      setAuthError(null);
+  // Reference data comes through this app's own server route
+  // (app/api/defect-report/route.ts). The backend account it uses lives in
+  // server-only env vars; no credentials or tokens reach the browser.
+  const locomotivesQuery = useQuery({
+    queryKey: ["defect-report", "locomotives"],
+    queryFn: () =>
+      fetchDefectReport<PaginatedData<SortedLocomotiveData>>("locomotives"),
+    staleTime: 30 * 60 * 1000,
+    retry: 1,
+  });
+  const organizationsQuery = useQuery({
+    queryKey: ["defect-report", "organizations"],
+    queryFn: () => fetchDefectReport<Organization[]>("organizations"),
+    staleTime: 30 * 60 * 1000,
+    retry: 1,
+  });
 
-      try {
-        // Credentials live server-side; the proxy returns only the token.
-        const response = await fetch("/api/auth/defective-login", {
-          method: "POST",
-        });
-        if (!response.ok) {
-          const body = await response.json().catch(() => null);
-          const detail = body?.detail ?? body?.message ?? body?.error;
-          throw new Error(
-            typeof detail === "string" ? detail : t("errors.auth")
-          );
-        }
-        const loginData = await response.json();
-        // Store token in state only (not in localStorage)
-        setTemporaryToken(loginData.access);
-        setIsAuthLoading(false);
-      } catch (error: any) {
-        console.error("Auto login failed:", error);
-        const data = error?.response?.data;
-        let message: string;
-        if (typeof data?.detail === "string") {
-          message = data.detail;
-        } else if (typeof data?.message === "string") {
-          message = data.message;
-        } else if (
-          data?.message &&
-          typeof data.message === "object" &&
-          data.message !== null &&
-          "detail" in data.message
-        ) {
-          message = String((data.message as { detail: unknown }).detail);
-        } else if (typeof error?.message === "string") {
-          message = error.message;
-        } else {
-          message = t("errors.auth");
-        }
-        setAuthError(message);
-        showError(t("errors.login"), message);
-        setIsAuthLoading(false);
-      }
-    };
-
-    void performLogin();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Only fetch data when token is available
-  const { data: locomotivesData, isPending: isLoadingLocomotives } =
-    useGetLocomotives(!!temporaryToken, temporaryToken);
-  const locomotives = locomotivesData?.results ?? [];
-  const { data: organizations = [], isPending: isLoadingOrganizations } =
-    useOrganizations(temporaryToken);
+  const isAuthLoading =
+    locomotivesQuery.isPending || organizationsQuery.isPending;
+  const authError =
+    locomotivesQuery.error?.message || organizationsQuery.error?.message || null;
+  const isLoadingLocomotives = locomotivesQuery.isPending;
+  const locomotives = locomotivesQuery.data?.results ?? [];
+  const organizations = organizationsQuery.data ?? [];
+  const isLoadingOrganizations = organizationsQuery.isPending;
 
   // TU-152 defect groups for the picked locomotive (backend resolves the type).
-  const { data: remarkGroups, isFetching: isLoadingRemarkGroups } =
-    useRevisionRemarkGroups(
-      {
-        locomotive: selectedLocomotive || undefined,
-        only_active: true,
-        no_page: true,
-      },
-      { enabled: !!temporaryToken && !!selectedLocomotive, token: temporaryToken },
-    );
+  const { data: remarkGroups, isFetching: isLoadingRemarkGroups } = useQuery({
+    queryKey: ["defect-report", "remark-groups", selectedLocomotive],
+    queryFn: async () => {
+      const data = await fetchDefectReport<
+        RevisionRemarkGroup[] | PaginatedData<RevisionRemarkGroup>
+      >("remark-groups", { locomotive: selectedLocomotive });
+      return Array.isArray(data) ? data : (data?.results ?? []);
+    },
+    enabled: !!selectedLocomotive,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
   const groups = remarkGroups ?? [];
   const activeGroup = groups.find((g) => String(g.id) === selectedGroup);
   const remarkOptions = activeGroup?.remarks ?? [];
@@ -247,11 +232,6 @@ export default function PublicDefectiveWorkCreatePage() {
       return;
     }
 
-    if (!temporaryToken) {
-      showError(t("errors.login"), t("errors.token"));
-      return;
-    }
-
     setIsPending(true);
     try {
       // Prepare payloads with individual dates
@@ -265,11 +245,18 @@ export default function PublicDefectiveWorkCreatePage() {
         ...(issue.remarkGroup ? { remark_group: issue.remarkGroup } : {}),
       }));
 
-      // Make bulk create request with token from state (not stored in localStorage)
-      await defectiveWorksService.bulkCreateDefectiveWorks(
-        payloads,
-        temporaryToken
-      );
+      // Created through this app's server route; no token in the browser.
+      const response = await fetch("/api/defect-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payloads),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(
+          body?.message?.detail || body?.detail || body?.message || response.statusText
+        );
+      }
 
       showSuccess(
         allIssues.length > 1 ? t("success_multi") : t("success_single")
@@ -293,7 +280,7 @@ export default function PublicDefectiveWorkCreatePage() {
   }
 
   // Show error state if authentication failed
-  if (authError || !temporaryToken) {
+  if (authError) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-surface-muted px-4 py-10 text-foreground">
         <Card className="border border-destructive/30 bg-background p-6 shadow-xl md:p-8 space-y-4">

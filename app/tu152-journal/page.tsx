@@ -7,19 +7,19 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@/ui/page-header";
 import { EmptyState, LoadingState } from "@/ui/empty-state";
 import { canAccessSection } from "@/lib/permissions";
-import { authService } from "@/api/services/auth.service";
 import { useGetLocomotives } from "@/api/hooks/use-locomotives";
 import { SortedLocomotiveData } from "@/api/types/locomotive";
 
 import UnauthorizedPage from "../unauthorized/page";
 import { Page } from "@/ui/page";
 import { FilterBar, FilterField, FilterReset, SearchInput } from "@/ui/filter-bar";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function Tu152JournalPage() {
   const t = useTranslations("Tu152JournalPage");
   const tc = useTranslations("Common");
 
-  const currentUser = authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "tu152-journal")) {
     return <UnauthorizedPage />;
   }

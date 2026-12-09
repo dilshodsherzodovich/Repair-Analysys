@@ -21,10 +21,10 @@ import { ReplacementModal } from "./components/replacement-modal";
 import { useSnackbar } from "@/providers/snackbar-provider";
 import { canAccessSection } from "@/lib/permissions";
 import UnauthorizedPage from "@/app/unauthorized/page";
-import { authService } from "@/api/services/auth.service";
 import { AddButton } from "@/ui/add-button";
 import { ExportActions } from "@/ui/export-actions";
 import { Page } from "@/ui/page";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { formatNumber as formatNumberShared } from "@/lib/format";
 export default function ReplacementSchedulePage() {
@@ -32,8 +32,7 @@ export default function ReplacementSchedulePage() {
   const searchParams = useSearchParams();
   const { showSuccess, showError } = useSnackbar();
 
-  const currentUser =
-    authService.getUser();
+  const currentUser = useCurrentUser();
   if (!currentUser || !canAccessSection(currentUser, "replacement_schedule")) {
     return <UnauthorizedPage />;
   }
